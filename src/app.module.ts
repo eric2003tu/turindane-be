@@ -12,6 +12,7 @@ import { CacheModule } from './cache/cache.module.js';
 import { envSchema, type Env } from './config/env.js';
 import { jwtSecret } from './config/jwt-secret.js';
 import { DatabaseModule } from './database/database.module.js';
+import { DemoModule } from './demo/demo.module.js';
 import { FeedbackModule } from './feedback/feedback.module.js';
 import { GeographyModule } from './geography/geography.module.js';
 import { HealthModule } from './health/health.module.js';
@@ -66,6 +67,7 @@ import { UsersModule } from './users/users.module.js';
     AnalyticsModule,
     BadgesModule,
     TranslationModule,
+    DemoModule,
   ],
 })
 export class AppModule {}
