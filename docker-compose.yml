@@ -1,0 +1,36 @@
+# Local services for development: `docker compose up -d`, then set REDIS_URL=redis://localhost:6379 in .env.
+# Postgres runs elsewhere (DATABASE_URL); the `local-db` profile starts one here if you want it:
+#   docker compose --profile local-db up -d
+services:
+  redis:
+    image: redis:7.4-alpine
+    command: ['redis-server', '--appendonly', 'no', '--maxmemory', '256mb', '--maxmemory-policy', 'allkeys-lru']
+    ports:
+      - '6379:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  postgres:
+    profiles: ['local-db']
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: turindane
+      POSTGRES_PASSWORD: turindane
+      POSTGRES_DB: turindane
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U turindane']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
