@@ -24,7 +24,8 @@
     "contract:emit": "prisma contract emit",
     "db:migrate": "prisma db migrate",
     "db:seed": "nest build && node --env-file-if-exists=.env dist/seed/seed.js",
-    "db:seed:geography": "nest build && node --env-file-if-exists=.env dist/seed/seed.js --geography-only"
+    "db:seed:geography": "nest build && node --env-file-if-exists=.env dist/seed/seed.js --geography-only",
+    "db:seed:admin": "nest build && node --env-file-if-exists=.env dist/seed/seed.js --admin-only"
   },
   "dependencies": {
     "@keyv/redis": "^6.2.0",

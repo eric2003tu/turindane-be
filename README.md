@@ -32,6 +32,18 @@ npm run start:dev                 # http://localhost:4000
 
 Every demo account signs in with the password **`demo1234`**, or the value of `SEED_PASSWORD`.
 
+### The system administrator
+
+The account that runs the platform is not part of the demo data. Its email, password and name go in `.env`, never in the code:
+
+```bash
+SYSTEM_ADMIN_EMAIL=you@example.com
+SYSTEM_ADMIN_PASSWORD=at-least-8-characters
+SYSTEM_ADMIN_NAME="Your Name"
+```
+
+`npm run db:seed:admin` creates that account, or makes the account with that email an active administrator again with this password, and touches nothing else, so it also works on a production database. `npm run db:seed`, `npm run db:seed:geography` and the demo reset create it too, so reloading the demo data keeps it. It starts in Kimihurura, Gasabo, with no phone number: set both on the profile page.
+
 | Role | Email | Sees |
 | --- | --- | --- |
 | Resident | `aline@demo.rw` | Akintwari village, Kibagabaga cell, Kimironko sector, Gasabo |

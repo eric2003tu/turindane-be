@@ -10,6 +10,17 @@ const list = z
   );
 
 /**
+ * The system administrator: npm run db:seed:admin creates the account, or restores it with this password,
+ * and every seed and demo reset keeps it. Kept in .env, never in the code.
+ */
+export const systemAdminShape = {
+  SYSTEM_ADMIN_EMAIL: z.email().optional(),
+  /** At least 8 characters, like any password the app accepts. */
+  SYSTEM_ADMIN_PASSWORD: z.string().min(8).max(200).optional(),
+  SYSTEM_ADMIN_NAME: z.string().trim().min(1).max(120).default('System Administrator'),
+};
+
+/**
  * Every setting the app reads from the environment, checked at startup: a
  * missing or malformed value stops the app before it serves a request.
  */
@@ -48,6 +59,7 @@ export const envSchema = z
     MYMEMORY_EMAIL: z.email().optional(),
     /** A MyMemory key, for a paid plan or a private translation memory. */
     MYMEMORY_KEY: z.string().optional(),
+    ...systemAdminShape,
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production' && !env.JWT_SECRET) {
@@ -55,6 +67,9 @@ export const envSchema = z
     }
     if (env.NODE_ENV === 'production' && env.DEMO_RESET_ENABLED) {
       ctx.addIssue({ code: 'custom', path: ['DEMO_RESET_ENABLED'], message: 'Demo reset must stay off in production' });
+    }
+    if (env.SYSTEM_ADMIN_EMAIL && !env.SYSTEM_ADMIN_PASSWORD) {
+      ctx.addIssue({ code: 'custom', path: ['SYSTEM_ADMIN_PASSWORD'], message: 'SYSTEM_ADMIN_EMAIL is set, so SYSTEM_ADMIN_PASSWORD is needed too' });
     }
   });
 
