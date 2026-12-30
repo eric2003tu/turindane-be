@@ -12,6 +12,7 @@ import { ModerationModule } from './moderation/moderation.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { ObserveModule } from './observe.js';
 import { RateLimitModule } from './rate-limit.module.js';
+import { SettingsModule } from './settings/settings.module.js';
 import { UsersModule } from './users/users.module.js';
 
 @Module({
@@ -40,6 +41,7 @@ import { UsersModule } from './users/users.module.js';
     AuditModule,
     NotificationsModule,
     ModerationModule,
+    SettingsModule,
     UsersModule,
     AuthModule,
   ],
