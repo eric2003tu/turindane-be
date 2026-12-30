@@ -25,7 +25,8 @@
     "db:migrate": "prisma db migrate",
     "db:seed": "nest build && node --env-file-if-exists=.env dist/seed/seed.js",
     "db:seed:geography": "nest build && node --env-file-if-exists=.env dist/seed/seed.js --geography-only",
-    "db:seed:admin": "nest build && node --env-file-if-exists=.env dist/seed/seed.js --admin-only"
+    "db:seed:admin": "nest build && node --env-file-if-exists=.env dist/seed/seed.js --admin-only",
+    "db:seed:translations": "nest build && node --env-file-if-exists=.env dist/seed/seed.js --translations-only"
   },
   "dependencies": {
     "@keyv/redis": "^6.2.0",

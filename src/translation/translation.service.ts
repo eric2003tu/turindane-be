@@ -1,9 +1,9 @@
-import { createHash } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Env } from '../config/env.js';
 import { Database } from '../database/database.service.js';
 import { MyMemoryClient, QuotaReached, type Language } from './mymemory.client.js';
+import { translationKey } from './translation-key.js';
 import type { TranslationDto } from './translation.dto.js';
 
 /** Translations kept in memory, on top of the table: the most read ones never touch the database. */
@@ -12,8 +12,6 @@ const MEMORY_LIMIT = 5000;
 const CONCURRENCY = 3;
 
 type Stored = { text: string; source: string | null };
-
-const keyOf = (to: Language, text: string) => createHash('sha256').update(`${to}:${text}`).digest('hex');
 
 /** Worth translating: some letters (not a code, a number or a name of two letters), and not too long. */
 const worthTranslating = (text: string) => (text.match(/\p{L}/gu)?.length ?? 0) >= 3;
@@ -50,7 +48,7 @@ export class TranslationService {
     const unique = [...new Set(texts)];
     const found = new Map<string, Stored>();
     const wanted = unique.filter(worthTranslating);
-    const keys = new Map(wanted.map((t) => [t, keyOf(to, t)]));
+    const keys = new Map(wanted.map((t) => [t, translationKey(to, t)]));
 
     // Memory, then the table.
     const missing: string[] = [];
