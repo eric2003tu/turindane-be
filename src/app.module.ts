@@ -5,6 +5,7 @@ import { AuthorizationModule } from '@nestjs/authorization';
 import { AlertsModule } from './alerts/alerts.module.js';
 import { AnalyticsModule } from './analytics/analytics.module.js';
 import { BadgesModule } from './badges/badges.module.js';
+import { TranslationModule } from './translation/translation.module.js';
 import { AuditModule } from './audit/audit.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { CacheModule } from './cache/cache.module.js';
@@ -64,6 +65,7 @@ import { UsersModule } from './users/users.module.js';
     FeedbackModule,
     AnalyticsModule,
     BadgesModule,
+    TranslationModule,
   ],
 })
 export class AppModule {}
