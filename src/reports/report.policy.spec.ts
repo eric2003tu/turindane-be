@@ -1,0 +1,80 @@
+import type { AuthUser } from '../auth/auth.types.js';
+import { ReportPolicy } from './report.policy.js';
+import type { ReportContext } from './reports.types.js';
+
+const kibagabaga = { province: 'kigali', district: 'Gasabo', sector: 'Kimironko', cell: 'Kibagabaga', village: 'Akintwari' };
+const musanze = { province: 'north', district: 'Musanze', sector: 'Muhoza', cell: 'Mpenge', village: 'Rukoro' };
+
+const person = (id: string, role: AuthUser['role'], extra: Partial<AuthUser> = {}) => ({ id, role, ...kibagabaga, leaderLevel: null, institutionId: null, ...extra }) as AuthUser;
+const report = (extra: Partial<ReportContext> = {}) =>
+  ({
+    id: 'r1',
+    authorId: 'u_author',
+    status: 'received',
+    category: 'road',
+    level: 'cell',
+    hidden: false,
+    institutionId: null,
+    inChargeId: null,
+    firstResponseAt: null,
+    flaggedAt: null,
+    umugandaDate: null,
+    umugandaDoneAt: null,
+    ...kibagabaga,
+    ...extra,
+  }) as ReportContext;
+
+const policy = new ReportPolicy();
+const author = person('u_author', 'resident');
+const neighbour = person('u_neighbour', 'resident');
+const cellLeader = person('u_cell', 'leader', { leaderLevel: 'cell' });
+const sectorLeader = person('u_sector', 'leader', { leaderLevel: 'sector' });
+const farLeader = person('u_far', 'leader', { leaderLevel: 'sector', ...musanze });
+const rib = person('u_rib', 'institution', { institutionId: 'inst_rib' });
+const admin = person('u_admin', 'admin');
+
+describe('ReportPolicy', () => {
+  it('shows a hidden report only to its reporter and the people handling it', () => {
+    const hidden = report({ hidden: true, inChargeId: 'inst_rib' });
+    expect(policy.view(author, hidden)).toBe(true);
+    expect(policy.view(cellLeader, hidden)).toBe(true);
+    expect(policy.view(rib, hidden)).toBe(true);
+    expect(policy.view(neighbour, hidden)).toBe(false);
+    expect(policy.view(farLeader, hidden)).toBe(false);
+  });
+
+  it('lets the reporter edit only while nobody has acted on it', () => {
+    expect(policy.edit(author, report())).toBe(true);
+    expect(policy.edit(author, report({ firstResponseAt: new Date() }))).toBe(false);
+    expect(policy.edit(neighbour, report())).toBe(false);
+  });
+
+  it('gives the status to the office handling it, not to an office above it', () => {
+    expect(policy.setStatus(cellLeader, report())).toBe(true);
+    expect(policy.setStatus(sectorLeader, report())).toBe(false);
+    expect(policy.setStatus(sectorLeader, report({ level: 'sector' }))).toBe(true);
+    expect(policy.setStatus(rib, report({ institutionId: 'inst_rib' }))).toBe(true);
+  });
+
+  it('keeps reporters from confirming or flagging their own report', () => {
+    expect(policy.upvote(author, report())).toBe(false);
+    expect(policy.upvote(neighbour, report())).toBe(true);
+    expect(policy.flag(author, report())).toBe(false);
+    expect(policy.flag(neighbour, report({ flaggedAt: new Date() }))).toBe(false);
+  });
+
+  it('lets administrators through everything except what belongs to reporters and leaders', () => {
+    expect(policy.before(admin, 'delete')).toBe(true);
+    expect(policy.before(admin, 'moderate')).toBe(true);
+    expect(policy.before(admin, 'upvote')).toBeUndefined();
+    expect(policy.before(admin, 'giveFeedback')).toBeUndefined();
+    expect(policy.before(neighbour, 'delete')).toBeUndefined();
+  });
+
+  it('puts a report on the Umuganda list only for a leader of its area, once', () => {
+    expect(policy.planUmuganda(sectorLeader, report())).toBe(true);
+    expect(policy.planUmuganda(farLeader, report())).toBe(false);
+    expect(policy.planUmuganda(sectorLeader, report({ category: 'theft' }))).toBe(false);
+    expect(policy.planUmuganda(sectorLeader, report({ umugandaDate: '2027-01-30' }))).toBe(false);
+  });
+});

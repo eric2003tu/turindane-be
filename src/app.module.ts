@@ -12,6 +12,7 @@ import { GeographyModule } from './geography/geography.module.js';
 import { HealthModule } from './health/health.module.js';
 import { InstitutionsModule } from './institutions/institutions.module.js';
 import { MediaModule } from './media/media.module.js';
+import { ReportsModule } from './reports/reports.module.js';
 import { ModerationModule } from './moderation/moderation.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { ObserveModule } from './observe.js';
@@ -52,6 +53,7 @@ import { UsersModule } from './users/users.module.js';
     GeographyModule,
     InstitutionsModule,
     MediaModule,
+    ReportsModule,
   ],
 })
 export class AppModule {}

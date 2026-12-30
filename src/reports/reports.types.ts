@@ -1,0 +1,34 @@
+import type { Scalars } from '@prisma/orm-postgres/components/runtime';
+import type { Models } from '../prisma/contract.d.js';
+
+export type ReportRow = Scalars<Models.public_Report>;
+export type ReportPhotoRow = Scalars<Models.public_ReportPhoto>;
+export type ReportEventRow = Scalars<Models.public_ReportEvent>;
+export type ReportCommentRow = Scalars<Models.public_ReportComment>;
+
+/** A report with the one fact about it that lives elsewhere: which institution is in charge of its type. */
+export interface ReportContext extends ReportRow {
+  inChargeId: string | null;
+}
+
+/** Shown as TR-3042. */
+export const codeOf = (r: { number: number }) => `TR-${r.number}`;
+
+export const isOpenStatus = (status: ReportRow['status']) => status === 'received' || status === 'in_progress';
+
+/** Nobody but the reporter has acted on it, so they can still change or withdraw it. */
+export const isUntouched = (r: Pick<ReportRow, 'status' | 'firstResponseAt'>) => r.status === 'received' && !r.firstResponseAt;
+
+/**
+ * Open past the platform's response targets: open longer than the days allowed to resolve it,
+ * or still waiting for a first response after the hours allowed. GET /reports?overdue=true asks the same in SQL.
+ */
+export function isOverdue(
+  r: Pick<ReportRow, 'status' | 'createdAt' | 'firstResponseAt'>,
+  targets: { responseHours: number; resolveDays: number },
+  now: number,
+): boolean {
+  if (!isOpenStatus(r.status)) return false;
+  const age = now - r.createdAt.getTime();
+  return age > targets.resolveDays * 86_400_000 || (isUntouched(r) && age > targets.responseHours * 3_600_000);
+}
