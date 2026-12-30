@@ -1,0 +1,17 @@
+import { Module } from '@nestjs/common';
+import { AuditModule } from '../audit/audit.module.js';
+import { UsersModule } from '../users/users.module.js';
+import { AuthController, MeController } from './auth.controller.js';
+import { AuthService } from './auth.service.js';
+import { JwtAuth } from './jwt-auth.provider.js';
+import { ProfileService } from './profile.service.js';
+import { PostgresRefreshTokenStore } from './refresh-token.store.js';
+import { RolePolicy } from './role.policy.js';
+
+/** Sign-up, sign-in, tokens and the signed-in person's account. `AuthenticationModule` itself is set up in AppModule. */
+@Module({
+  imports: [UsersModule, AuditModule],
+  controllers: [AuthController, MeController],
+  providers: [AuthService, ProfileService, JwtAuth, PostgresRefreshTokenStore, RolePolicy],
+})
+export class AuthModule {}

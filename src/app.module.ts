@@ -1,9 +1,18 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { AuthenticationModule } from '@nestjs/authentication';
+import { AuthorizationModule } from '@nestjs/authorization';
+import { AuditModule } from './audit/audit.module.js';
+import { AuthModule } from './auth/auth.module.js';
 import { CacheModule } from './cache/cache.module.js';
-import { envSchema } from './config/env.js';
+import { envSchema, type Env } from './config/env.js';
+import { jwtSecret } from './config/jwt-secret.js';
 import { DatabaseModule } from './database/database.module.js';
+import { ModerationModule } from './moderation/moderation.module.js';
+import { NotificationsModule } from './notifications/notifications.module.js';
 import { ObserveModule } from './observe.js';
+import { RateLimitModule } from './rate-limit.module.js';
+import { UsersModule } from './users/users.module.js';
 
 @Module({
   imports: [
@@ -18,6 +27,21 @@ import { ObserveModule } from './observe.js';
     ConfigModule.forRoot({ isGlobal: true, validationSchema: envSchema }),
     DatabaseModule,
     CacheModule,
+    // Global guards run in import order: authentication sets the user, authorization reads it, then rate limits.
+    AuthenticationModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<Env, true>) => ({
+        accessToken: { key: jwtSecret(config), ttl: config.get('ACCESS_TOKEN_TTL', { infer: true }) as `${number}m` },
+        refreshToken: { ttl: config.get('REFRESH_TOKEN_TTL', { infer: true }) as `${number}d` },
+      }),
+    }),
+    AuthorizationModule.forRoot(),
+    RateLimitModule,
+    AuditModule,
+    NotificationsModule,
+    ModerationModule,
+    UsersModule,
+    AuthModule,
   ],
 })
 export class AppModule {}
