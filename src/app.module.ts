@@ -8,6 +8,8 @@ import { CacheModule } from './cache/cache.module.js';
 import { envSchema, type Env } from './config/env.js';
 import { jwtSecret } from './config/jwt-secret.js';
 import { DatabaseModule } from './database/database.module.js';
+import { GeographyModule } from './geography/geography.module.js';
+import { HealthModule } from './health/health.module.js';
 import { ModerationModule } from './moderation/moderation.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { ObserveModule } from './observe.js';
@@ -38,12 +40,14 @@ import { UsersModule } from './users/users.module.js';
     }),
     AuthorizationModule.forRoot(),
     RateLimitModule,
+    HealthModule,
     AuditModule,
     NotificationsModule,
     ModerationModule,
     SettingsModule,
     UsersModule,
     AuthModule,
+    GeographyModule,
   ],
 })
 export class AppModule {}
