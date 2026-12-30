@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { PasswordHasher } from '@nestjs/authentication';
 import { AuthorizationService } from '@nestjs/authorization';
 import { and, or } from '@prisma/orm-postgres/orm-client';
+import { changed, changesBetween, type AuditField } from '../audit/audit-changes.js';
 import { AuditService } from '../audit/audit.service.js';
 import type { AuthUser } from '../auth/auth.types.js';
 import { CacheService } from '../cache/cache.service.js';
@@ -16,6 +17,7 @@ import { NotificationsService, type NotificationInput } from '../notifications/n
 import type { Tx } from '../prisma/db.js';
 import { toPersonDto, toUserDto } from '../users/users.mapper.js';
 import { temporaryPassword } from '../users/passwords.js';
+import { accountChanges } from '../users/user-changes.js';
 import type { UserRow } from '../users/users.repository.js';
 import type { CreatedUserDto, UserDto } from '../users/users.dto.js';
 import { UsersService } from '../users/users.service.js';
@@ -35,6 +37,18 @@ import { InstitutionsRepository, type Institution, type InstitutionRow } from '.
 
 const CATALOG_ORDER = CATEGORIES.map((c) => c.id);
 const pageOf = (inst: { id: string }) => `/admin/institutions/${inst.id}`;
+
+/** An institution's details, as the system logs show them. */
+const INSTITUTION_FIELDS: AuditField<InstitutionRow>[] = [
+  { field: 'Name', value: (i) => i.name },
+  { field: 'Short name', value: (i) => i.shortName },
+  { field: 'Description', value: (i) => i.description, kind: 'words' },
+  { field: 'Phone number', value: (i) => i.phone },
+  { field: 'Email', value: (i) => i.email },
+  { field: 'Address', value: (i) => i.address, kind: 'words' },
+  { field: 'Logo', value: (i) => i.logo, kind: 'image' },
+  { field: 'Cover photo', value: (i) => i.cover, kind: 'image' },
+];
 
 export function toInstitutionDto(i: Institution): InstitutionDto {
   return {
@@ -250,7 +264,10 @@ export class InstitutionsService {
         cover: input.cover ?? null,
         logo: input.logo ?? null,
       });
-      await this.audit.record({ actorId: actor.id, area: 'settings', action: msg('Added an institution'), target: row.name, href: pageOf(row) }, orm);
+      await this.audit.record(
+        { actorId: actor.id, area: 'settings', action: msg('Added an institution'), target: row.name, href: pageOf(row), changes: changesBetween(INSTITUTION_FIELDS, null, row) },
+        orm,
+      );
       await this.applyLeader(tx, actor, row, leader, changes);
       // Its leader hears once, from the leader change, rather than once per report type.
       await this.assignTypes(tx, actor, row, [], input.categories, false, changes);
@@ -282,7 +299,17 @@ export class InstitutionsService {
       };
       if ((Object.keys(details) as (keyof typeof details)[]).some((k) => details[k] !== current[k])) {
         await orm.Institution.where({ id }).updateFirst(details);
-        await this.audit.record({ actorId: actor.id, area: 'settings', action: msg("Updated an institution's details"), target: details.name, href: pageOf(current) }, orm);
+        await this.audit.record(
+          {
+            actorId: actor.id,
+            area: 'settings',
+            action: msg("Updated an institution's details"),
+            target: details.name,
+            href: pageOf(current),
+            changes: changesBetween(INSTITUTION_FIELDS, current, { ...current, ...details }),
+          },
+          orm,
+        );
       }
       await this.assignTypes(tx, actor, current, current.categories, input.categories, true, changes);
       await this.applyLeader(tx, actor, { ...current, ...details }, leader, changes);
@@ -305,7 +332,17 @@ export class InstitutionsService {
     if (Object.keys(details).length === 0) return toInstitutionDto(inst);
     await this.db.transaction(async (tx) => {
       await tx.orm.public.Institution.where({ id }).updateFirst(details);
-      await this.audit.record({ actorId: actor.id, area: 'settings', action: msg("Updated an institution's details"), target: inst.name, href: pageOf(inst) }, tx.orm.public);
+      await this.audit.record(
+        {
+          actorId: actor.id,
+          area: 'settings',
+          action: msg("Updated an institution's details"),
+          target: inst.name,
+          href: pageOf(inst),
+          changes: changesBetween(INSTITUTION_FIELDS, inst, { ...inst, ...details }),
+        },
+        tx.orm.public,
+      );
     });
     await this.cache.invalidate('institutions');
     return this.get(id);
@@ -377,6 +414,7 @@ export class InstitutionsService {
           target: msg('{category}', { category }),
           href: pageOf(inst),
           detail: from ? msg('From {from} to {to}', { from: from.shortName, to: inst.shortName }) : msg('From local leaders to {to}', { to: inst.shortName }),
+          changes: [changed('Handled by', from ? from.shortName : msg('Local leaders'), inst.shortName)],
         },
         orm,
       );
@@ -384,7 +422,15 @@ export class InstitutionsService {
     for (const category of dropped) {
       if (tellOwn) await tell(inst.id, msg('{category} reports now stay with local leaders', { category }), kept, '/institution');
       await this.audit.record(
-        { actorId: actor.id, area: 'settings', action: msg('Changed who handles a report type'), target: msg('{category}', { category }), href: pageOf(inst), detail: msg('From {from} to local leaders', { from: inst.shortName }) },
+        {
+          actorId: actor.id,
+          area: 'settings',
+          action: msg('Changed who handles a report type'),
+          target: msg('{category}', { category }),
+          href: pageOf(inst),
+          detail: msg('From {from} to local leaders', { from: inst.shortName }),
+          changes: [changed('Handled by', inst.shortName, msg('Local leaders'))],
+        },
         orm,
       );
     }
@@ -412,7 +458,10 @@ export class InstitutionsService {
       ...located(input.place),
     });
     changes.createdLeader = user;
-    await this.audit.record({ actorId: actor.id, area: 'people', action: msg('Added an account'), target: user.name, href: '/admin/users', detail: msg('{role}', { role: 'institution' }) }, orm);
+    await this.audit.record(
+      { actorId: actor.id, area: 'people', action: msg('Added an account'), target: user.name, href: '/admin/users', detail: msg('{role}', { role: 'institution' }), changes: await accountChanges(orm, null, user) },
+      orm,
+    );
     await this.setLeader(tx, actor, inst, user.id, changes);
   }
 
@@ -421,9 +470,13 @@ export class InstitutionsService {
     const orm = tx.orm.public;
     const current = await orm.Institution.select('leaderId').where({ id: inst.id }).first();
     if ((current?.leaderId ?? null) === userId) return;
+    const previous = current?.leaderId ? ((await orm.User.select('name').where({ id: current.leaderId }).first())?.name ?? null) : null;
     if (!userId) {
       await orm.Institution.where({ id: inst.id }).updateFirst({ leaderId: null });
-      await this.audit.record({ actorId: actor.id, area: 'people', action: msg("Removed an institution's leader"), target: inst.name, href: pageOf(inst) }, orm);
+      await this.audit.record(
+        { actorId: actor.id, area: 'people', action: msg("Removed an institution's leader"), target: inst.name, href: pageOf(inst), changes: [changed('Leader', previous, null)] },
+        orm,
+      );
       return;
     }
     const user = await orm.User.where({ id: userId, role: 'institution' }).first();
@@ -452,6 +505,7 @@ export class InstitutionsService {
         target: user.name,
         href: pageOf(inst),
         detail: from ? msg('{to}, moved from {from}', { to: inst.shortName, from: from.shortName }) : inst.name,
+        changes: [changed('Leader', previous, user.name), ...(from ? [changed('Institution', from.name, inst.name)] : [])],
       },
       orm,
     );

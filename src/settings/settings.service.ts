@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { switched, type AuditChange } from '../audit/audit-changes.js';
 import { AuditService } from '../audit/audit.service.js';
 import type { AuthUser } from '../auth/auth.types.js';
 import { CacheService } from '../cache/cache.service.js';
@@ -69,15 +70,23 @@ export class SettingsService {
     await this.db.transaction(async (tx) => {
       await tx.orm.public.Settings.upsert({ create: { id: ROW_ID, ...after }, update: after });
       for (const key of Object.keys(patch) as (keyof Settings)[]) {
-        const record = (action: string, target: ReturnType<typeof msg>, detail?: string) =>
-          this.audit.record({ actorId: actor.id, area: 'settings', action: msg(action), target, href: '/admin/settings', detail }, tx.orm.public);
+        const record = (action: string, target: ReturnType<typeof msg>, change: AuditChange, detail?: string) =>
+          this.audit.record({ actorId: actor.id, area: 'settings', action: msg(action), target, href: '/admin/settings', detail, changes: [change] }, tx.orm.public);
         if (key === 'disabledCategories') {
-          for (const off of after.disabledCategories.filter((c) => !before.disabledCategories.includes(c))) await record('Turned a category off', msg('{category}', { category: off }));
-          for (const on of before.disabledCategories.filter((c) => !after.disabledCategories.includes(c))) await record('Turned a category on', msg('{category}', { category: on }));
+          for (const off of after.disabledCategories.filter((c) => !before.disabledCategories.includes(c))) {
+            const category = msg('{category}', { category: off });
+            await record('Turned a category off', category, { field: category, before: switched(true), after: switched(false) });
+          }
+          for (const on of before.disabledCategories.filter((c) => !after.disabledCategories.includes(c))) {
+            const category = msg('{category}', { category: on });
+            await record('Turned a category on', category, { field: category, before: switched(false), after: switched(true) });
+          }
         } else if (typeof after[key] === 'number') {
-          if (after[key] !== before[key]) await record('Changed a response target', msg(SETTING_LABEL[key]), String(after[key]));
+          const label = msg(SETTING_LABEL[key]);
+          if (after[key] !== before[key]) await record('Changed a response target', label, { field: label, before: String(before[key]), after: String(after[key]) }, String(after[key]));
         } else if (after[key] !== before[key]) {
-          await record(after[key] ? 'Turned a setting on' : 'Turned a setting off', msg(SETTING_LABEL[key]));
+          const label = msg(SETTING_LABEL[key]);
+          await record(after[key] ? 'Turned a setting on' : 'Turned a setting off', label, { field: label, before: switched(!!before[key]), after: switched(!!after[key]) });
         }
       }
     });

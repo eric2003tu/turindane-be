@@ -1,6 +1,7 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { AuthorizationService } from '@nestjs/authorization';
 import type { Scalars } from '@prisma/orm-postgres/components/runtime';
+import { areaText, changesBetween, moment, yesNo, type AuditField } from '../audit/audit-changes.js';
 import { AuditService } from '../audit/audit.service.js';
 import type { AuthUser } from '../auth/auth.types.js';
 import { CacheService } from '../cache/cache.service.js';
@@ -23,6 +24,19 @@ import type { AlertDto, AlertReachDto, AlertsQueryDto, NewAlertDto, SentAlertDto
 type AlertRow = Scalars<Models.public_Alert>;
 const HOUR = 3_600_000;
 const RESTART_HOURS = 72;
+
+/** An alert's details, as the system logs show them. */
+const ALERT_FIELDS: AuditField<AlertRow>[] = [
+  { field: 'Title', value: (a) => a.title, kind: 'words' },
+  { field: 'Message', value: (a) => a.message, kind: 'words' },
+  { field: 'Severity', value: (a) => msg('{severity}', { severity: a.severity }) },
+  { field: 'Area', value: (a) => areaText(a.area) },
+  { field: 'What to do', value: (a) => a.guidance.join('\n'), kind: 'words' },
+  { field: 'Live', value: (a) => yesNo(a.active) },
+  { field: 'Ends', value: (a) => moment(a.expiresAt) },
+  { field: 'Pinned', value: (a) => yesNo(a.pinned) },
+  { field: 'Cover photo', value: (a) => a.cover, kind: 'image' },
+];
 
 /** Every village of Rwanda, to check what an alert's area reaches. Built when needed: the hierarchy can be reloaded. */
 function allVillages(): Place[] {
@@ -160,7 +174,18 @@ export class AlertsService {
       );
       // No SMS gateway is connected: the count is what would be sent, and it is audited.
       const texted = critical && rules.smsAlerts ? residents.filter((u) => u.prefSms).length : 0;
-      await this.audit.record({ actorId: actor.id, area: 'alerts', action: msg('Sent an alert'), target: input.title, href: '/admin/alerts', detail: msg('{severity} · {area}', { severity: input.severity, area: input.area }) }, orm);
+      await this.audit.record(
+        {
+          actorId: actor.id,
+          area: 'alerts',
+          action: msg('Sent an alert'),
+          target: input.title,
+          href: '/admin/alerts',
+          detail: msg('{severity} · {area}', { severity: input.severity, area: input.area }),
+          changes: changesBetween(ALERT_FIELDS, null, alert),
+        },
+        orm,
+      );
       if (texted) await this.audit.record({ actorId: actor.id, area: 'alerts', action: msg('Texted residents about an alert'), target: input.title, href: '/admin/alerts', detail: msg('{count} SMS', { count: String(texted) }) }, orm);
       return { id: alert.id, notified, texted };
     });
@@ -200,7 +225,10 @@ export class AlertsService {
             : msg('Edited an alert');
     await this.db.transaction(async (tx) => {
       await tx.orm.public.Alert.where({ id }).updateFirst(changes);
-      await this.audit.record({ actorId: actor.id, area: 'alerts', action, target: changes.title ?? alert.title, href: '/admin/alerts' }, tx.orm.public);
+      await this.audit.record(
+        { actorId: actor.id, area: 'alerts', action, target: changes.title ?? alert.title, href: '/admin/alerts', changes: changesBetween(ALERT_FIELDS, alert, { ...alert, ...changes }) },
+        tx.orm.public,
+      );
     });
     await this.cache.invalidate('alerts');
     return this.get(actor, id);
@@ -211,18 +239,22 @@ export class AlertsService {
     await this.authorization.authorize(AlertPolicy, 'manage', actor, alert);
     await this.db.transaction(async (tx) => {
       await tx.orm.public.Alert.where({ id }).deleteFirst();
-      await this.audit.record({ actorId: actor.id, area: 'alerts', action: msg('Deleted an alert'), target: alert.title, href: '/admin/alerts' }, tx.orm.public);
+      await this.audit.record(
+        { actorId: actor.id, area: 'alerts', action: msg('Deleted an alert'), target: alert.title, href: '/admin/alerts', changes: changesBetween(ALERT_FIELDS, alert, null) },
+        tx.orm.public,
+      );
     });
     await this.cache.invalidate('alerts');
   }
 
   /** Marks an alert as seen. Saying it twice changes nothing. */
   async acknowledge(actor: AuthUser, id: string): Promise<AlertDto> {
-    await this.require(id);
+    const alert = await this.require(id);
     const mine = this.db.orm.AlertAcknowledgment.where({ alertId: id, userId: actor.id });
     if (!(await mine.first())) {
       try {
         await this.db.orm.AlertAcknowledgment.create({ alertId: id, userId: actor.id });
+        await this.audit.record({ actorId: actor.id, area: 'alerts', action: msg('Acknowledged an alert'), target: alert.title, href: '/admin/alerts' });
       } catch (error) {
         // Two taps at once: the other one recorded it.
         if ((error as { sqlState?: string }).sqlState !== '23505') throw error;

@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'e0b6c4b61ab6c36e97e72e6293dc308a1cca4a78de8316f35ff9f6b0fbf7d525'>;
+  StorageHashBase<'da151f4b710db920e1bbce865c6bf9ac048642e18493b56fdd82583d25df7aa9'>;
 export type ExecutionHash =
   ExecutionHashBase<'d05eb39bb0aea532a7e3b22e17be91d76446dd721f87608ce82e39bd711dba7d'>;
 export type ProfileHash =
@@ -309,7 +309,8 @@ type FieldTypeOverrides = {
             | 'settings'
             | 'moderation'
             | 'messages'
-            | 'feedback';
+            | 'feedback'
+            | 'system';
           readonly input:
             | 'auth'
             | 'reports'
@@ -318,7 +319,8 @@ type FieldTypeOverrides = {
             | 'settings'
             | 'moderation'
             | 'messages'
-            | 'feedback';
+            | 'feedback'
+            | 'system';
         };
       };
       readonly Feedback: {
@@ -564,7 +566,8 @@ type ColumnTypeOverrides = {
           | 'settings'
           | 'moderation'
           | 'messages'
-          | 'feedback';
+          | 'feedback'
+          | 'system';
         readonly input:
           | 'auth'
           | 'reports'
@@ -573,7 +576,8 @@ type ColumnTypeOverrides = {
           | 'settings'
           | 'moderation'
           | 'messages'
-          | 'feedback';
+          | 'feedback'
+          | 'system';
       };
     };
     readonly Feedback: {
@@ -829,12 +833,20 @@ export namespace Models {
   export type public_AuditEntry = {
     action: FieldOutputTypes['public']['AuditEntry']['action'];
     actorId: FieldOutputTypes['public']['AuditEntry']['actorId'];
+    actorName: FieldOutputTypes['public']['AuditEntry']['actorName'];
     area: FieldOutputTypes['public']['AuditEntry']['area'];
     at: FieldOutputTypes['public']['AuditEntry']['at'];
+    changes: FieldOutputTypes['public']['AuditEntry']['changes'];
     detail: FieldOutputTypes['public']['AuditEntry']['detail'];
     href: FieldOutputTypes['public']['AuditEntry']['href'];
     id: FieldOutputTypes['public']['AuditEntry']['id'];
+    ip: FieldOutputTypes['public']['AuditEntry']['ip'];
+    method: FieldOutputTypes['public']['AuditEntry']['method'];
+    operation: FieldOutputTypes['public']['AuditEntry']['operation'];
+    path: FieldOutputTypes['public']['AuditEntry']['path'];
+    statusCode: FieldOutputTypes['public']['AuditEntry']['statusCode'];
     target: FieldOutputTypes['public']['AuditEntry']['target'];
+    userAgent: FieldOutputTypes['public']['AuditEntry']['userAgent'];
     actor: public_User | null;
     readonly [RelationKeys]?: 'actor';
   };
@@ -1428,6 +1440,12 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: false;
                 };
+                readonly actorName: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly area: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -1440,6 +1458,12 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
                   readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly changes: {
+                  readonly dataType: 'pg/json';
+                  readonly codecId: 'pg/json@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly detail: {
@@ -1460,9 +1484,45 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly ip: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly method: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly operation: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly path: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly statusCode: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly target: {
                   readonly dataType: 'pg/json';
                   readonly codecId: 'pg/json@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly userAgent: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
                   readonly nullable: true;
                   readonly many: false;
                 };
@@ -3876,6 +3936,7 @@ type ContractBase = Omit<
                 'moderation',
                 'messages',
                 'feedback',
+                'system',
               ];
             };
             readonly Category: {
@@ -4222,6 +4283,10 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly actorName: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly area: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -4233,6 +4298,10 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly typeParams: { readonly precision: 3 };
                 };
+              };
+              readonly changes: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/json@1' };
               };
               readonly detail: {
                 readonly nullable: true;
@@ -4246,9 +4315,33 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly ip: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly method: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly operation: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly path: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly statusCode: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
               readonly target: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/json@1' };
+              };
+              readonly userAgent: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
             };
             readonly relations: {
@@ -4268,12 +4361,20 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly action: { readonly column: 'action' };
                 readonly actorId: { readonly column: 'actorId' };
+                readonly actorName: { readonly column: 'actorName' };
                 readonly area: { readonly column: 'area' };
                 readonly at: { readonly column: 'at' };
+                readonly changes: { readonly column: 'changes' };
                 readonly detail: { readonly column: 'detail' };
                 readonly href: { readonly column: 'href' };
                 readonly id: { readonly column: 'id' };
+                readonly ip: { readonly column: 'ip' };
+                readonly method: { readonly column: 'method' };
+                readonly operation: { readonly column: 'operation' };
+                readonly path: { readonly column: 'path' };
+                readonly statusCode: { readonly column: 'statusCode' };
                 readonly target: { readonly column: 'target' };
+                readonly userAgent: { readonly column: 'userAgent' };
               };
             };
           };
@@ -6259,6 +6360,7 @@ type ContractBase = Omit<
               { readonly name: 'moderation'; readonly value: 'moderation' },
               { readonly name: 'messages'; readonly value: 'messages' },
               { readonly name: 'feedback'; readonly value: 'feedback' },
+              { readonly name: 'system'; readonly value: 'system' },
             ];
           };
           readonly Category: {
@@ -6393,6 +6495,7 @@ type ContractBase = Omit<
             { readonly name: 'moderation'; readonly value: 'moderation' },
             { readonly name: 'messages'; readonly value: 'messages' },
             { readonly name: 'feedback'; readonly value: 'feedback' },
+            { readonly name: 'system'; readonly value: 'system' },
           ];
           readonly Category: readonly [
             { readonly name: 'theft'; readonly value: 'theft' },

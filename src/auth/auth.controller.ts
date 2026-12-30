@@ -21,6 +21,7 @@ import { ForgotPasswordDto, ForgotPasswordResultDto, RefreshDto, ResetPasswordDt
 import { AuthService } from './auth.service.js';
 import type { AuthUser } from './auth.types.js';
 import { ProfileService } from './profile.service.js';
+import { NoSystemLog } from '../audit/request-context.js';
 
 /** Ten tries a minute per address for anything that checks a password or a token. */
 const STRICT = { default: { limit: 10, ttl: 60_000 } };
@@ -52,6 +53,7 @@ export class AuthController {
     return this.auth.signIn(body);
   }
 
+  @NoSystemLog()
   @Post('refresh')
   @Public()
   @HttpCode(200)

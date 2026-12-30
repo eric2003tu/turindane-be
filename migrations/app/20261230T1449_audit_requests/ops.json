@@ -1,0 +1,579 @@
+[
+  {
+    "id": "dropCheckConstraint.AuditEntry.AuditEntry_area_check_1105e341",
+    "label": "Drop check constraint \"AuditEntry_area_check_1105e341\" on \"AuditEntry\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "AuditEntry_area_check_1105e341",
+        "table": "AuditEntry"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"AuditEntry_area_check_1105e341\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "AuditEntry_area_check_1105e341",
+          "public",
+          "\"public\".\"AuditEntry\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"AuditEntry_area_check_1105e341\" on \"AuditEntry\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"AuditEntry_area_check_1105e341\"",
+        "sql": "ALTER TABLE \"public\".\"AuditEntry\" DROP CONSTRAINT \"AuditEntry_area_check_1105e341\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"AuditEntry_area_check_1105e341\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "AuditEntry_area_check_1105e341",
+          "public",
+          "\"public\".\"AuditEntry\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"AuditEntry_area_check_1105e341\" on \"AuditEntry\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.AuditEntry.actorName",
+    "label": "Add column \"actorName\" to \"AuditEntry\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "actorName",
+        "table": "AuditEntry"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"actorName\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "AuditEntry",
+          "actorName"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"actorName\" on \"AuditEntry\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"actorName\"",
+        "sql": "ALTER TABLE \"public\".\"AuditEntry\" ADD COLUMN \"actorName\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"actorName\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "AuditEntry",
+          "actorName"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"actorName\" on \"AuditEntry\""
+        }
+      },
+      {
+        "description": "verify column \"actorName\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "AuditEntry",
+          "actorName",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.AuditEntry.changes",
+    "label": "Add column \"changes\" to \"AuditEntry\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "changes",
+        "table": "AuditEntry"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"changes\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "AuditEntry",
+          "changes"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"changes\" on \"AuditEntry\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"changes\"",
+        "sql": "ALTER TABLE \"public\".\"AuditEntry\" ADD COLUMN \"changes\" json"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"changes\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "AuditEntry",
+          "changes"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"changes\" on \"AuditEntry\""
+        }
+      },
+      {
+        "description": "verify column \"changes\" has type \"json\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "AuditEntry",
+          "changes",
+          "json"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.AuditEntry.ip",
+    "label": "Add column \"ip\" to \"AuditEntry\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "ip",
+        "table": "AuditEntry"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"ip\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "AuditEntry",
+          "ip"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"ip\" on \"AuditEntry\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"ip\"",
+        "sql": "ALTER TABLE \"public\".\"AuditEntry\" ADD COLUMN \"ip\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"ip\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "AuditEntry",
+          "ip"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"ip\" on \"AuditEntry\""
+        }
+      },
+      {
+        "description": "verify column \"ip\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "AuditEntry",
+          "ip",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.AuditEntry.method",
+    "label": "Add column \"method\" to \"AuditEntry\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "method",
+        "table": "AuditEntry"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"method\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "AuditEntry",
+          "method"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"method\" on \"AuditEntry\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"method\"",
+        "sql": "ALTER TABLE \"public\".\"AuditEntry\" ADD COLUMN \"method\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"method\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "AuditEntry",
+          "method"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"method\" on \"AuditEntry\""
+        }
+      },
+      {
+        "description": "verify column \"method\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "AuditEntry",
+          "method",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.AuditEntry.operation",
+    "label": "Add column \"operation\" to \"AuditEntry\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "operation",
+        "table": "AuditEntry"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"operation\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "AuditEntry",
+          "operation"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"operation\" on \"AuditEntry\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"operation\"",
+        "sql": "ALTER TABLE \"public\".\"AuditEntry\" ADD COLUMN \"operation\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"operation\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "AuditEntry",
+          "operation"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"operation\" on \"AuditEntry\""
+        }
+      },
+      {
+        "description": "verify column \"operation\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "AuditEntry",
+          "operation",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.AuditEntry.path",
+    "label": "Add column \"path\" to \"AuditEntry\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "path",
+        "table": "AuditEntry"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"path\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "AuditEntry",
+          "path"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"path\" on \"AuditEntry\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"path\"",
+        "sql": "ALTER TABLE \"public\".\"AuditEntry\" ADD COLUMN \"path\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"path\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "AuditEntry",
+          "path"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"path\" on \"AuditEntry\""
+        }
+      },
+      {
+        "description": "verify column \"path\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "AuditEntry",
+          "path",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.AuditEntry.statusCode",
+    "label": "Add column \"statusCode\" to \"AuditEntry\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "statusCode",
+        "table": "AuditEntry"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"statusCode\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "AuditEntry",
+          "statusCode"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"statusCode\" on \"AuditEntry\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"statusCode\"",
+        "sql": "ALTER TABLE \"public\".\"AuditEntry\" ADD COLUMN \"statusCode\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"statusCode\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "AuditEntry",
+          "statusCode"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"statusCode\" on \"AuditEntry\""
+        }
+      },
+      {
+        "description": "verify column \"statusCode\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "AuditEntry",
+          "statusCode",
+          "integer"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.AuditEntry.userAgent",
+    "label": "Add column \"userAgent\" to \"AuditEntry\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "userAgent",
+        "table": "AuditEntry"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"userAgent\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "AuditEntry",
+          "userAgent"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"userAgent\" on \"AuditEntry\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"userAgent\"",
+        "sql": "ALTER TABLE \"public\".\"AuditEntry\" ADD COLUMN \"userAgent\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"userAgent\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "AuditEntry",
+          "userAgent"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"userAgent\" on \"AuditEntry\""
+        }
+      },
+      {
+        "description": "verify column \"userAgent\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "AuditEntry",
+          "userAgent",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.AuditEntry.AuditEntry_area_check_b71a6775",
+    "label": "Add check constraint \"AuditEntry_area_check_b71a6775\" on \"AuditEntry\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "AuditEntry_area_check_b71a6775",
+        "table": "AuditEntry"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"AuditEntry_area_check_b71a6775\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "AuditEntry_area_check_b71a6775",
+          "public",
+          "\"public\".\"AuditEntry\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"AuditEntry_area_check_b71a6775\" on \"AuditEntry\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"AuditEntry_area_check_b71a6775\"",
+        "sql": "ALTER TABLE \"public\".\"AuditEntry\" ADD CONSTRAINT \"AuditEntry_area_check_b71a6775\" CHECK (\"area\" IN ('auth', 'reports', 'people', 'alerts', 'settings', 'moderation', 'messages', 'feedback', 'system'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"AuditEntry_area_check_b71a6775\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "AuditEntry_area_check_b71a6775",
+          "public",
+          "\"public\".\"AuditEntry\"",
+          "c"
+        ]
+      }
+    ]
+  }
+]

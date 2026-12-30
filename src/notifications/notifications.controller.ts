@@ -6,6 +6,7 @@ import type { AuthUser } from '../auth/auth.types.js';
 import { ApiPageResponse } from '../common/pagination.js';
 import { BulkNotificationsDto, CountDto, NotificationDto, NotificationFiguresDto, NotificationsQueryDto, SetReadDto } from './notifications.dto.js';
 import { NotificationsService } from './notifications.service.js';
+import { NoSystemLog } from '../audit/request-context.js';
 
 @ApiTags('Notifications')
 @ApiBearerAuth()
@@ -43,6 +44,7 @@ export class NotificationsController {
     return { count: await this.notifications.bulk(user.id, body.ids, body.action) };
   }
 
+  @NoSystemLog()
   @Post('read-all')
   @HttpCode(200)
   @ApiOperation({ summary: 'Marks all my notifications as read' })
@@ -59,6 +61,7 @@ export class NotificationsController {
     return { count: await this.notifications.clearRead(user.id) };
   }
 
+  @NoSystemLog()
   @Patch(':id')
   @ApiOperation({ summary: 'Marks one notification read or unread' })
   @ApiOkResponse({ type: NotificationDto })

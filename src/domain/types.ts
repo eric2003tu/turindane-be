@@ -253,7 +253,7 @@ export interface Feedback {
   reopened?: boolean
 }
 
-export type AuditArea = "auth" | "reports" | "people" | "alerts" | "settings" | "moderation" | "messages" | "feedback"
+export type AuditArea = "auth" | "reports" | "people" | "alerts" | "settings" | "moderation" | "messages" | "feedback" | "system"
 
 /** One change made on the platform, for the administrators' audit log. */
 export interface AuditEntry {

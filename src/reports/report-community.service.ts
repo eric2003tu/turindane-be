@@ -1,5 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { AuthorizationService } from '@nestjs/authorization';
+import { changed, onlyChanged, yesNo } from '../audit/audit-changes.js';
 import type { AuthUser } from '../auth/auth.types.js';
 import { CacheService } from '../cache/cache.service.js';
 import { newId } from '../common/batch.js';
@@ -35,7 +36,7 @@ export class ReportCommunityService {
       const official = actor.role !== 'resident';
       await w.orm.ReportComment.create({ reportId: id, authorId: actor.id, body, official, createdAt: w.at });
       if (official) w.event('note', msg('Official update from {name}', { name: actor.name }));
-      w.audit(official ? msg('Posted an official update') : msg('Commented on a report'), body.slice(0, 140));
+      w.audit(official ? msg('Posted an official update') : msg('Commented on a report'), body.slice(0, 140), [changed(official ? 'Official update' : 'Comment', null, body, 'words')]);
       const title = official ? msg('Official update on {code}', { code: w.code }) : msg('New comment on {code}', { code: w.code });
       const kind = official ? 'report' : 'comment';
       w.notify(w.report.authorId, title, body.slice(0, 90), kind);
@@ -47,11 +48,19 @@ export class ReportCommunityService {
   async removeComment(actor: AuthUser, id: string, commentId: string, { reason }: ModerationReasonDto): Promise<ReportDetailDto> {
     await this.workflow.run(actor, id, 'moderate', async (w) => {
       w.touch = false;
-      const removed = await w.orm.ReportComment.where({ id: commentId, reportId: id }).deleteAndCount();
-      if (!removed) throw new NotFoundException('Comment not found');
+      const comment = await w.orm.ReportComment.where({ id: commentId, reportId: id }).first();
+      if (!comment) throw new NotFoundException('Comment not found');
+      await w.orm.ReportComment.where({ id: commentId }).deleteFirst();
       const label = msg('Comment on {code}', { code: w.code });
       w.logModeration({ action: 'comment_removed', targetLabel: label, reason });
-      w.auditAs({ area: 'moderation', action: msg('Removed a comment'), target: label, href: `/admin/reports/${id}`, detail: reason });
+      w.auditAs({
+        area: 'moderation',
+        action: msg('Removed a comment'),
+        target: label,
+        href: `/admin/reports/${id}`,
+        detail: reason,
+        changes: [changed(comment.official ? 'Official update' : 'Comment', comment.body, null, 'words')],
+      });
     });
     return this.reports.detail(actor, id);
   }
@@ -61,11 +70,12 @@ export class ReportCommunityService {
     await this.workflow.run(actor, id, on ? 'upvote' : null, async (w) => {
       w.touch = false;
       const mine = w.orm.ReportUpvote.where({ reportId: id, userId: actor.id });
-      if (!on) {
-        await mine.deleteAll();
-        return;
-      }
-      if (!(await mine.first())) await w.orm.ReportUpvote.create({ reportId: id, userId: actor.id });
+      // Logged only when it changes something, so a second tap adds nothing.
+      const had = !!(await mine.first());
+      if (had === on) return;
+      if (on) await w.orm.ReportUpvote.create({ reportId: id, userId: actor.id });
+      else await mine.deleteAll();
+      w.audit(on ? msg('Confirmed a report') : msg('Took back their confirmation'), undefined, [changed('Confirmed', yesNo(had), yesNo(on))]);
     });
     return this.reports.detail(actor, id);
   }
@@ -75,12 +85,18 @@ export class ReportCommunityService {
     await this.workflow.run(actor, id, on ? 'follow' : null, async (w) => {
       w.touch = false;
       const mine = w.orm.ReportFollower.where({ reportId: id, userId: actor.id });
+      const had = !!(await mine.first());
       if (!on) {
+        if (!had) return;
         await mine.deleteAll();
+        w.audit(msg('Stopped following a report'), undefined, [changed('Following', yesNo(true), yesNo(false))]);
         return;
       }
-      if (await mine.first()) await mine.updateAll({ seenAt: w.at });
-      else await w.orm.ReportFollower.create({ reportId: id, userId: actor.id, seenAt: w.at });
+      if (had) await mine.updateAll({ seenAt: w.at });
+      else {
+        await w.orm.ReportFollower.create({ reportId: id, userId: actor.id, seenAt: w.at });
+        w.audit(msg('Followed a report'), undefined, [changed('Following', yesNo(false), yesNo(true))]);
+      }
     });
     return this.reports.detail(actor, id);
   }
@@ -132,8 +148,12 @@ export class ReportCommunityService {
         w.tx.sql.public.ReportPhoto.insert(photos.map((src, i) => ({ id: newId(), reportId: id, src, stage, byId: actor.id, at: new Date(w.at.getTime() + i) }))).build(),
       );
       const fix = stage === 'after';
+      const had = Number(existing.count);
       w.event('photos', fix ? msg('Photos of the fix added') : msg('Photos added'));
-      w.audit(fix ? msg('Added photos of the fix') : msg('Added photos'), msg('{count} photos', { count: String(photos.length) }));
+      w.audit(fix ? msg('Added photos of the fix') : msg('Added photos'), msg('{count} photos', { count: String(photos.length) }), [
+        changed('Photos', msg('{count} photos', { count: String(had) }), msg('{count} photos', { count: String(had + photos.length) })),
+        ...photos.map((src) => changed(fix ? 'Photo of the fix' : 'Photo', null, src, 'image')),
+      ]);
       const title = fix ? msg('Photos of the fix on {code}', { code: w.code }) : msg('New photos on {code}', { code: w.code });
       if (actor.id !== w.report.authorId) w.notify(w.report.authorId, title, w.codeTitle);
       await w.notifyFollowers(title, w.codeTitle);
@@ -150,7 +170,7 @@ export class ReportCommunityService {
       if (!own && actor.role !== 'admin') throw new ForbiddenException('Only the person who added a photo, or an administrator, can remove it');
       await w.orm.ReportPhoto.where({ id: photoId }).deleteFirst();
       w.event('photos', own ? msg('Photo removed') : msg('Photo removed by an administrator'), reason);
-      w.audit(own ? msg('Removed their photo') : msg('Removed a photo'), reason);
+      w.audit(own ? msg('Removed their photo') : msg('Removed a photo'), reason, [changed(photo.stage === 'after' ? 'Photo of the fix' : 'Photo', photo.src, null, 'image')]);
       if (!own) {
         w.logModeration({ action: 'photo_removed', targetLabel: msg('Photo on {code}', { code: w.code }), reason, targetHref: reportHref('admin', id) });
         w.notify(photo.byId, msg('A photo you added to {code} was removed', { code: w.code }), reason || w.codeTitle);
@@ -168,6 +188,7 @@ export class ReportCommunityService {
     await this.workflow.run(actor, id, 'giveFeedback', async (w) => {
       const r = w.report;
       const reopen = fixed === false && r.status === 'resolved';
+      const earlier = await w.orm.Feedback.where({ reportId: id, userId: actor.id }).first();
       await w.orm.Feedback.where({ reportId: id, userId: actor.id }).deleteAll();
       await w.orm.Feedback.create({ userId: actor.id, reportId: id, rating, fixed: fixed ?? null, comment: comment || null, reopened: reopen, at: w.at });
       w.event('feedback', msg('The reporter rated the response {rating} out of 5', { rating: String(rating) }), comment);
@@ -181,7 +202,12 @@ export class ReportCommunityService {
       } else {
         w.notifyAll(staff, msg('New feedback on {code}', { code: w.code }), score);
       }
-      w.audit(reopen ? msg('Reopened a report: not fixed') : msg('Rated how a report was handled'), score);
+      const fixedText = (value: boolean | null | undefined) => (value === null || value === undefined ? null : yesNo(value));
+      w.audit(reopen ? msg('Reopened a report: not fixed') : msg('Rated how a report was handled'), score, onlyChanged([
+        changed('Rating', earlier ? msg('{rating} out of 5', { rating: String(earlier.rating) }) : null, score),
+        changed('Fixed', fixedText(earlier?.fixed), fixedText(fixed)),
+        changed('Their comment', earlier?.comment, comment || null, 'words'),
+      ]));
     });
     await this.cache.invalidate('feedback');
     return this.reports.detail(actor, id);

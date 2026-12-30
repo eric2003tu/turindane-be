@@ -4,6 +4,7 @@ import { HttpAdapterHost } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import compression from 'compression';
 import helmet from 'helmet';
+import { RequestLogService } from './audit/request-log.service.js';
 import { ErrorsFilter } from './common/errors.filter.js';
 import type { Env } from './config/env.js';
 import { setupSwagger } from './swagger.js';
@@ -12,6 +13,8 @@ import { setupSwagger } from './swagger.js';
 export function configureApp(app: NestExpressApplication): NestExpressApplication {
   const config = app.get(ConfigService<Env, true>);
   app.set('trust proxy', 1);
+  // Before everything else, so the system logs see every request, the refused ones included.
+  app.use(app.get(RequestLogService).middleware);
   app.use(helmet());
   // JSON shrinks to a fifth or less: lists of reports, and the 200 KB hierarchy.
   app.use(compression());

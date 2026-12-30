@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { AuthorizationService } from '@nestjs/authorization';
+import { calendarDay, changesBetween, moment, placeText, yesNo, type AuditChange, type AuditField } from '../audit/audit-changes.js';
 import { AuditService, type AuditInput } from '../audit/audit.service.js';
 import type { AuthUser } from '../auth/auth.types.js';
 import { CacheService } from '../cache/cache.service.js';
@@ -30,6 +31,36 @@ export const STATUS_LABEL: Record<ReportRow['status'], Text> = {
   closed: msg('Closed without action'),
 };
 
+/** How a report's fields read in the system logs. People and institutions are named; `names` holds them by id. */
+const reportFields = (names: ReadonlyMap<string, string>): AuditField<ReportRow>[] => {
+  const named = (id: string | null) => (id ? (names.get(id) ?? null) : null);
+  return [
+    { field: 'Title', value: (r) => r.title, kind: 'words' },
+    { field: 'Description', value: (r) => r.description, kind: 'words' },
+    { field: 'Category', value: (r) => msg('{category}', { category: r.category }) },
+    { field: 'Priority', value: (r) => msg('{priority}', { priority: r.priority }) },
+    { field: 'Status', value: (r) => msg('{status}', { status: r.status }) },
+    { field: 'Place', value: placeText },
+    { field: 'Address', value: (r) => r.address },
+    { field: 'Anonymous', value: (r) => yesNo(r.anonymous) },
+    { field: 'When it happened', value: (r) => moment(r.occurredAt) },
+    { field: 'Handled at', value: (r) => msg('{level}', { level: r.level }) },
+    { field: 'Community leader', value: (r) => named(r.leaderId) },
+    { field: 'Institution', value: (r) => named(r.institutionId) },
+    { field: 'Assigned to', value: (r) => named(r.assigneeId) },
+    { field: 'Flag', value: (r) => r.flagReason, kind: 'words' },
+    { field: 'Reason for closing', value: (r) => r.closedReason, kind: 'words' },
+    { field: 'Shown to the public', value: (r) => yesNo(!r.hidden) },
+    { field: 'Umuganda day', value: (r) => calendarDay(r.umugandaDate) },
+    { field: 'Umuganda plan', value: (r) => r.umugandaNote, kind: 'words' },
+    { field: 'Done during Umuganda', value: (r) => moment(r.umugandaDoneAt) },
+    { field: 'Umuganda result', value: (r) => r.umugandaDoneNote, kind: 'words' },
+  ];
+};
+
+/** The fields that point at people, and the one that points at an institution. */
+const PERSON_FIELDS = ['leaderId', 'assigneeId'] as const;
+
 /** "TR-3042 · Burst pipe on KG 11 Ave", as the audit log and notifications name a report. */
 export const codeTitle = (r: Pick<ReportRow, 'number' | 'title'>): Text => msg('{code} · {title}', { code: codeOf(r), title: r.title });
 
@@ -43,6 +74,10 @@ export class ReportWork {
   readonly patch: ReportPatch = {};
   /** Moves the report's updatedAt, so followers see it as news. Off for a view, a follow, a flag. */
   touch = true;
+  /** The report was just submitted: the system logs list every field it has. */
+  created = false;
+  /** The report was deleted: the system logs list every field it had. */
+  removed = false;
   readonly events: ReportEventRow[] = [];
   readonly audits: Omit<AuditInput, 'actorId'>[] = [];
   readonly moderation: Omit<ModerationInput, 'actor'>[] = [];
@@ -82,9 +117,12 @@ export class ReportWork {
     this.events.push({ id: newId(), reportId: this.report.id, kind, label: storeText(label), byId: this.actor.id, note: note?.trim() || null, at: new Date(this.at.getTime() + this.events.length) });
   }
 
-  /** An entry in the administrators' audit log about this report. */
-  audit(action: Text, detail?: Text) {
-    this.audits.push({ area: 'reports', action, target: this.codeTitle, href: `/admin/reports/${this.report.id}`, detail });
+  /**
+   * An entry in the system logs about this report. The report's changed fields are added when it is saved;
+   * `changes` adds what is not a field of the report, such as a comment.
+   */
+  audit(action: Text, detail?: Text, changes?: AuditChange[]) {
+    this.audits.push({ area: 'reports', action, target: this.codeTitle, href: `/admin/reports/${this.report.id}`, detail, changes });
   }
 
   /** An entry in another area of the audit log (moderation). */
@@ -187,8 +225,29 @@ export class ReportWorkflow {
     if (work.touch && (Object.keys(patch).length > 0 || work.events.length > 0)) patch.updatedAt = work.at;
     if (Object.keys(patch).length > 0) await orm.Report.where({ id: report.id }).updateFirst(patch);
     if (work.events.length > 0) await tx.execute(tx.sql.public.ReportEvent.insert(work.events).build());
-    for (const entry of work.audits) await this.audit.record({ ...entry, actorId: actor.id }, orm);
+    if (work.audits.length > 0) {
+      const fields = await this.fieldChanges(work);
+      for (const entry of work.audits) {
+        await this.audit.record({ ...entry, changes: [...fields, ...(entry.changes ?? [])], actorId: actor.id }, orm);
+      }
+    }
     for (const entry of work.moderation) await this.moderation.log({ ...entry, actor }, orm);
     await this.notifications.send(work.notifications, actor.id, tx);
+  }
+
+  /** The report's fields before and after the change, with the people and institutions they point at named. */
+  private async fieldChanges(work: ReportWork): Promise<AuditChange[]> {
+    const older = work.created ? null : work.before;
+    const newer = work.removed ? null : work.report;
+    const pointed = (key: 'leaderId' | 'assigneeId' | 'institutionId') =>
+      older?.[key] === newer?.[key] ? [] : [older?.[key], newer?.[key]].filter((id): id is string => !!id);
+    const userIds = PERSON_FIELDS.flatMap(pointed);
+    const institutionIds = pointed('institutionId');
+    const [users, institutions] = await Promise.all([
+      userIds.length ? work.orm.User.select('id', 'name').where((u) => u.id.in(userIds)).all() : Promise.resolve([]),
+      institutionIds.length ? work.orm.Institution.select('id', 'name').where((i) => i.id.in(institutionIds)).all() : Promise.resolve([]),
+    ]);
+    const names = new Map<string, string>([...users, ...institutions].map((row) => [row.id, row.name]));
+    return changesBetween(reportFields(names), older, newer);
   }
 }

@@ -9,6 +9,7 @@ import { msg } from '../domain/text.js';
 import { Database } from '../database/database.service.js';
 import type { UserDto } from '../users/users.dto.js';
 import { toUserDto } from '../users/users.mapper.js';
+import { accountChanges } from '../users/user-changes.js';
 import { UsersRepository, type UserRow } from '../users/users.repository.js';
 import type { ForgotPasswordResultDto, SessionDto, SignInDto, SignUpDto, TokensDto } from './auth.dto.js';
 import type { AuthUser } from './auth.types.js';
@@ -40,7 +41,14 @@ export class AuthService {
         tx.orm.public,
       );
       await this.audit.record(
-        { actorId: row.id, area: 'auth', action: msg('Created an account'), target: row.name, detail: msg('{sector}, {district}', { sector: row.sector, district: row.district }) },
+        {
+          actorId: row.id,
+          area: 'auth',
+          action: msg('Created an account'),
+          target: row.name,
+          detail: msg('{sector}, {district}', { sector: row.sector, district: row.district }),
+          changes: await accountChanges(tx.orm.public, null, row),
+        },
         tx.orm.public,
       );
       return row;
@@ -54,7 +62,7 @@ export class AuthService {
     const valid = await this.hasher.verify(input.password, found?.passwordHash);
     if (!found || !valid) throw new UnauthorizedException('Wrong email or password');
     if (found.status === 'suspended') throw new ForbiddenException('This account is suspended. Contact an administrator.');
-    await this.audit.record({ actorId: found.id, area: 'auth', action: msg('Signed in'), detail: msg('Email and password') });
+    await this.audit.record({ actorId: found.id, area: 'auth', action: msg('Signed in'), target: found.email, detail: msg('Email and password') });
     return this.session(found, 'password');
   }
 
@@ -78,7 +86,10 @@ export class AuthService {
     const user = await this.users.findByEmail(email);
     if (!user) return { message };
     const token = randomBytes(32).toString('base64url');
-    await this.db.orm.PasswordReset.create({ id: sha256(token), userId: user.id, expiresAt: new Date(Date.now() + RESET_TTL_MS) });
+    await this.db.transaction(async (tx) => {
+      await tx.orm.public.PasswordReset.create({ id: sha256(token), userId: user.id, expiresAt: new Date(Date.now() + RESET_TTL_MS) });
+      await this.audit.record({ actorId: user.id, area: 'auth', action: msg('Asked for a password reset link') }, tx.orm.public);
+    });
     this.logger.log('Password reset requested', { userId: user.id });
     return this.config.get('NODE_ENV', { infer: true }) === 'production' ? { message } : { message, resetToken: token };
   }

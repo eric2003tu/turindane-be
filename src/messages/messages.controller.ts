@@ -7,6 +7,7 @@ import { RolePolicy } from '../auth/role.policy.js';
 import { ApiPageResponse, type Page } from '../common/pagination.js';
 import { AnswersQueryDto, OfficeAnswerDto, MessageDto, MessageFiguresDto, MessagesQueryDto, NewMessageDto, NewReplyDto, ReadFlagDto, RecipientDto, RecipientsQueryDto, ThreadDto, UnreadCountDto } from './messages.dto.js';
 import { MessagesService } from './messages.service.js';
+import { NoSystemLog } from '../audit/request-context.js';
 
 @ApiTags('Messages')
 @ApiBearerAuth()
@@ -76,6 +77,7 @@ export class MessagesController {
     return this.messages.reply(actor, id, body);
   }
 
+  @NoSystemLog()
   @Patch(':id')
   @HttpCode(204)
   @ApiOperation({ summary: 'Mark read or unread', description: 'Its recipient.' })

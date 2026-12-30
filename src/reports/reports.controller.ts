@@ -38,6 +38,7 @@ import {
   ViewResultDto,
 } from './reports.dto.js';
 import { ReportsService } from './reports.service.js';
+import { NoSystemLog } from '../audit/request-context.js';
 
 /** Reading reports, sending them, and the main changes to one. Record rules are checked in the services. */
 @ApiTags('Reports')
@@ -159,6 +160,7 @@ export class ReportsController {
     return this.lifecycle.remove(actor, id);
   }
 
+  @NoSystemLog()
   @Post(':id/views')
   @HttpCode(200)
   @ApiOperation({ summary: 'Count a view', description: 'Also marks the report as seen, if you follow it.' })

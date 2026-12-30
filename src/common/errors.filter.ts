@@ -1,6 +1,7 @@
 import { ArgumentsHost, Catch, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import { BaseExceptionFilter } from '@nestjs/core';
 import type { Response } from 'express';
+import { currentRequest } from '../audit/request-context.js';
 
 interface SqlError {
   sqlState?: string;
@@ -36,6 +37,14 @@ const SQL_ANSWERS: Record<string, { status: HttpStatus; message: string }> = {
   '22P02': { status: HttpStatus.BAD_REQUEST, message: 'A value has the wrong format' },
 };
 
+/** What went wrong, in the API's own words, for the system logs. */
+function failureOf(exception: HttpException): string {
+  const body = exception.getResponse();
+  const message = typeof body === 'object' && body && 'message' in body ? (body as { message: unknown }).message : body;
+  const text = Array.isArray(message) ? message.join('; ') : String(message);
+  return text.slice(0, 500);
+}
+
 /**
  * Nest's error bodies for HTTP errors, a 409 or 400 for database rule
  * violations (a duplicate email, a missing reference), and a logged, generic
@@ -46,8 +55,14 @@ export class ErrorsFilter extends BaseExceptionFilter {
   private readonly logger = new Logger('Errors');
 
   catch(exception: unknown, host: ArgumentsHost) {
-    if (exception instanceof HttpException || host.getType() !== 'http') return super.catch(exception, host);
+    const request = currentRequest();
+    if (exception instanceof HttpException) {
+      if (request) request.failure = failureOf(exception);
+      return super.catch(exception, host);
+    }
+    if (host.getType() !== 'http') return super.catch(exception, host);
     if (isConnectionError(exception)) {
+      if (request) request.failure = 'The database could not be reached';
       // The database is down or asleep: a short wait and a retry usually works.
       this.logger.warn('Database unreachable', { error: (exception as Error).message });
       const response = host.switchToHttp().getResponse<Response>();
@@ -58,11 +73,13 @@ export class ErrorsFilter extends BaseExceptionFilter {
     const sql = sqlErrorOf(exception);
     const known = sql?.sqlState ? SQL_ANSWERS[sql.sqlState] : undefined;
     if (known) {
+      if (request) request.failure = known.message;
       const response = host.switchToHttp().getResponse<Response>();
       response.status(known.status).json({ statusCode: known.status, message: known.message, error: HttpStatus[known.status], constraint: sql?.constraint });
       return;
     }
     this.logger.error('Unhandled error', { error: exception instanceof Error ? exception.stack : String(exception) });
+    if (request) request.failure = 'Internal server error';
     return super.catch(exception, host);
   }
 }

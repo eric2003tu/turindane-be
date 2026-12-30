@@ -1,3 +1,4 @@
+import { requestOfAction } from '../audit/action-requests.js';
 import { newId } from '../common/batch.js';
 import { storeOptionalText, storeText } from '../common/text.js';
 import { provinceOf } from '../domain/catalog.js';
@@ -296,16 +297,26 @@ export function demoRows(state: DemoState, passwordHash: string) {
       },
     ];
   });
-  const audit = state.audit.map((e) => ({
-    id: newId(),
-    actorId: person(e.actorId),
-    area: e.area,
-    action: storeText(e.action),
-    target: storeOptionalText(e.target),
-    href: e.href ?? null,
-    detail: storeOptionalText(e.detail),
-    at: at(e.at),
-  }));
+  const audit = state.audit.map((e) => {
+    const request = requestOfAction(e.action, e.href);
+    return {
+      id: newId(),
+      actorId: person(e.actorId),
+      area: e.area,
+      action: storeText(e.action),
+      target: storeOptionalText(e.target),
+      href: e.href ?? null,
+      detail: storeOptionalText(e.detail),
+      // The request each sample action was made with, from the address and device its person uses.
+      operation: request?.operation ?? null,
+      method: request?.method ?? null,
+      path: request?.path ?? null,
+      statusCode: request?.statusCode ?? null,
+      ip: sampleAddress(e.actorId),
+      userAgent: sampleDevice(e.actorId),
+      at: at(e.at),
+    };
+  });
 
   const settings = { id: 'platform', ...state.settings, updatedAt: seededAt };
 
@@ -333,3 +344,22 @@ export function demoRows(state: DemoState, passwordHash: string) {
 }
 
 export type DemoRows = ReturnType<typeof demoRows>;
+
+/** Networks in Rwanda (mobile and fixed), for sample addresses. */
+const SAMPLE_NETWORKS = ['197.243', '105.178', '41.186', '102.22'];
+
+/** The same for a person every time: each sample person keeps one address and one device. */
+const sampleAddress = (id: string) => {
+  const h = hash(`address:${id}`);
+  return `${SAMPLE_NETWORKS[h % SAMPLE_NETWORKS.length]}.${(h >>> 4) % 250}.${((h >>> 12) % 250) + 2}`;
+};
+
+const SAMPLE_DEVICES = [
+  'Mozilla/5.0 (Linux; Android 14; SM-A145F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+  'Mozilla/5.0 (Linux; Android 13; TECNO KJ5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36',
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15',
+];
+
+const sampleDevice = (id: string) => SAMPLE_DEVICES[hash(`device:${id}`) % SAMPLE_DEVICES.length];

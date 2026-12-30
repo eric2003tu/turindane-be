@@ -6,12 +6,14 @@ import { Throttle } from '@nestjs/throttler';
 import type { AuthUser } from '../auth/auth.types.js';
 import { TranslateDto, TranslationDto } from './translation.dto.js';
 import { TranslationService } from './translation.service.js';
+import { NoSystemLog } from '../audit/request-context.js';
 
 @ApiTags('Translations')
 @Controller('translations')
 export class TranslationController {
   constructor(private readonly translations: TranslationService) {}
 
+  @NoSystemLog()
   @Post()
   @HttpCode(200)
   @Authenticate({ optional: true })

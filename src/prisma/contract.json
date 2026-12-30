@@ -197,6 +197,10 @@
               {
                 "name": "feedback",
                 "value": "feedback"
+              },
+              {
+                "name": "system",
+                "value": "system"
               }
             ]
           },
@@ -772,6 +776,13 @@
                   "kind": "scalar"
                 }
               },
+              "actorName": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "area": {
                 "nullable": false,
                 "type": {
@@ -795,6 +806,13 @@
                   }
                 }
               },
+              "changes": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/json@1",
+                  "kind": "scalar"
+                }
+              },
               "detail": {
                 "nullable": true,
                 "type": {
@@ -816,10 +834,52 @@
                   "kind": "scalar"
                 }
               },
+              "ip": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "method": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "operation": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "path": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "statusCode": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "target": {
                 "nullable": true,
                 "type": {
                   "codecId": "pg/json@1",
+                  "kind": "scalar"
+                }
+              },
+              "userAgent": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               }
@@ -850,11 +910,17 @@
                 "actorId": {
                   "column": "actorId"
                 },
+                "actorName": {
+                  "column": "actorName"
+                },
                 "area": {
                   "column": "area"
                 },
                 "at": {
                   "column": "at"
+                },
+                "changes": {
+                  "column": "changes"
                 },
                 "detail": {
                   "column": "detail"
@@ -865,8 +931,26 @@
                 "id": {
                   "column": "id"
                 },
+                "ip": {
+                  "column": "ip"
+                },
+                "method": {
+                  "column": "method"
+                },
+                "operation": {
+                  "column": "operation"
+                },
+                "path": {
+                  "column": "path"
+                },
+                "statusCode": {
+                  "column": "statusCode"
+                },
                 "target": {
                   "column": "target"
+                },
+                "userAgent": {
+                  "column": "userAgent"
                 }
               },
               "namespaceId": "public",
@@ -4406,8 +4490,8 @@
             "AuditEntry": {
               "checks": [
                 {
-                  "expression": "\"area\" IN ('auth', 'reports', 'people', 'alerts', 'settings', 'moderation', 'messages', 'feedback')",
-                  "name": "AuditEntry_area_check_1105e341",
+                  "expression": "\"area\" IN ('auth', 'reports', 'people', 'alerts', 'settings', 'moderation', 'messages', 'feedback', 'system')",
+                  "name": "AuditEntry_area_check_b71a6775",
                   "prefix": "AuditEntry_area_check"
                 }
               ],
@@ -4418,6 +4502,11 @@
                   "nullable": false
                 },
                 "actorId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "actorName": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": true
@@ -4445,6 +4534,11 @@
                     "precision": 3
                   }
                 },
+                "changes": {
+                  "codecId": "pg/json@1",
+                  "dataType": "pg/json",
+                  "nullable": true
+                },
                 "detail": {
                   "codecId": "pg/json@1",
                   "dataType": "pg/json",
@@ -4460,9 +4554,39 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "ip": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "method": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "operation": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "path": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "statusCode": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
                 "target": {
                   "codecId": "pg/json@1",
                   "dataType": "pg/json",
+                  "nullable": true
+                },
+                "userAgent": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
                   "nullable": true
                 }
               },
@@ -7651,7 +7775,8 @@
                 "settings",
                 "moderation",
                 "messages",
-                "feedback"
+                "feedback",
+                "system"
               ]
             },
             "Category": {
@@ -7769,7 +7894,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "e0b6c4b61ab6c36e97e72e6293dc308a1cca4a78de8316f35ff9f6b0fbf7d525"
+    "storageHash": "da151f4b710db920e1bbce865c6bf9ac048642e18493b56fdd82583d25df7aa9"
   },
   "execution": {
     "executionHash": "d05eb39bb0aea532a7e3b22e17be91d76446dd721f87608ce82e39bd711dba7d",

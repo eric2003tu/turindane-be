@@ -83,6 +83,7 @@ export class ReportLifecycleService {
 
       const work = new ReportWork(await this.workflow.withContext(row), actor, tx);
       work.touch = false;
+      work.created = true;
       work.event('created', msg('Report submitted'));
       if (routedTo) work.event('escalated', msg('Automatically routed to {name}', { name: routedTo.name }));
       work.audit(msg('Submitted a report'), msg('{category} · {priority}', { category: input.category, priority: input.priority }));
@@ -116,6 +117,7 @@ export class ReportLifecycleService {
   async remove(actor: AuthUser, id: string): Promise<void> {
     await this.workflow.run(actor, id, 'delete', async (w) => {
       await w.orm.Report.where({ id }).deleteFirst();
+      w.removed = true;
       w.logModeration({ action: 'report_deleted', targetLabel: w.codeTitle });
       w.auditAs({ area: 'moderation', action: msg('Deleted a report'), target: w.codeTitle });
     });

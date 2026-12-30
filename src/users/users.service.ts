@@ -14,6 +14,7 @@ import { Database } from '../database/database.service.js';
 import { ModerationService } from '../moderation/moderation.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import type { Orm } from '../prisma/db.js';
+import { accountChanges } from './user-changes.js';
 import type { CreatedUserDto, CreateUserDto, UpdateUserDto, UserDto, UserFiguresDto, UserListItemDto, UsersQueryDto, UserStatusCountsDto } from './users.dto.js';
 import { toUserDto } from './users.mapper.js';
 import { UsersRepository, type UserRow } from './users.repository.js';
@@ -141,7 +142,10 @@ export class UsersService {
         },
         tx.orm.public,
       );
-      await this.audit.record({ actorId: actor.id, area: 'people', action: msg('Added an account'), target: row.name, href: '/admin/users', detail: msg('{role}', { role: row.role }) }, tx.orm.public);
+      await this.audit.record(
+        { actorId: actor.id, area: 'people', action: msg('Added an account'), target: row.name, href: '/admin/users', detail: msg('{role}', { role: row.role }), changes: await accountChanges(tx.orm.public, null, row) },
+        tx.orm.public,
+      );
       return row;
     });
     await this.cache.invalidate('users');
@@ -170,7 +174,17 @@ export class UsersService {
         tx.orm.public,
       );
       await this.afterMembershipChange(row!, tx.orm.public);
-      await this.audit.record({ actorId: actor.id, area: 'people', action: id === actor.id ? msg('Updated their profile') : msg('Updated an account'), target: row!.name, href: '/admin/users' }, tx.orm.public);
+      await this.audit.record(
+        {
+          actorId: actor.id,
+          area: 'people',
+          action: id === actor.id ? msg('Updated their profile') : msg('Updated an account'),
+          target: row!.name,
+          href: '/admin/users',
+          changes: await accountChanges(tx.orm.public, current, row!),
+        },
+        tx.orm.public,
+      );
       return row!;
     });
     await this.cache.invalidate('users', 'institutions', 'reports');
@@ -185,7 +199,18 @@ export class UsersService {
       const row = (await this.users.update(id, { status }, tx.orm.public))!;
       const suspended = status === 'suspended';
       await this.moderation.log({ actor, action: suspended ? 'suspended' : 'reinstated', targetLabel: row.name, reason }, tx.orm.public);
-      await this.audit.record({ actorId: actor.id, area: 'people', action: suspended ? msg('Suspended an account') : msg('Reinstated an account'), target: row.name, href: '/admin/users', detail: reason }, tx.orm.public);
+      await this.audit.record(
+        {
+          actorId: actor.id,
+          area: 'people',
+          action: suspended ? msg('Suspended an account') : msg('Reinstated an account'),
+          target: row.name,
+          href: '/admin/users',
+          detail: reason,
+          changes: await accountChanges(tx.orm.public, current, row),
+        },
+        tx.orm.public,
+      );
       return row;
     });
     await this.cache.invalidate('users');
@@ -200,7 +225,8 @@ export class UsersService {
       await this.notifications.send([{ userId: user.id, kind: 'moderation', title: msg('An administrator sent you a warning'), body: reason, href: ROLE_MAP[user.role].home }], actor.id, tx);
       await this.moderation.log({ actor, action: 'warned', targetLabel: user.name, reason }, tx.orm.public);
       await this.audit.record({ actorId: actor.id, area: 'moderation', action: msg('Warned a user'), target: user.name, href: '/admin/users', detail: reason }, tx.orm.public);
-    });    await this.cache.invalidate('users');
+    });
+    await this.cache.invalidate('users');
   }
 
   async remove(actor: AuthUser, id: string): Promise<void> {
@@ -208,8 +234,11 @@ export class UsersService {
     const user = await this.require(id);
     await this.db.transaction(async (tx) => {
       // Their reports, comments and messages stay, shown as by a former member; what they led or were assigned is released.
+      // The system logs keep their name on what they did.
+      await this.audit.keepName(id, user.name, tx.orm.public);
+      const changes = await accountChanges(tx.orm.public, user, null);
       await this.users.delete(id, tx.orm.public);
-      await this.audit.record({ actorId: actor.id, area: 'people', action: msg('Removed an account'), target: user.name, detail: msg('{role}', { role: user.role }) }, tx.orm.public);
+      await this.audit.record({ actorId: actor.id, area: 'people', action: msg('Removed an account'), target: user.name, detail: msg('{role}', { role: user.role }), changes }, tx.orm.public);
     });
     await this.cache.invalidate('users', 'institutions', 'reports');
   }

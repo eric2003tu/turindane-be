@@ -133,6 +133,8 @@ enum AuditArea {
   moderation = "moderation"
   messages   = "messages"
   feedback   = "feedback"
+  /// Requests that belong to no other area, such as an address the API does not have.
+  system     = "system"
 }
 
 /// A place in Rwanda. The province is kept beside the district so areas filter in SQL.
@@ -469,15 +471,29 @@ model Feedback {
 }
 
 model AuditEntry {
-  id      String    @id @onCreate(uuid(7))
-  actorId String?
-  actor   User?     @relation(fields: [actorId], references: [id], onDelete: SetNull)
-  area    AuditArea
-  action  Json
-  target  Json?
-  href    String?
-  detail  Json?
-  at      DateTime  @default(now()) @onCreate(now())
+  id         String    @id @onCreate(uuid(7))
+  actorId    String?
+  actor      User?     @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  area       AuditArea
+  action     Json
+  target     Json?
+  href       String?
+  detail     Json?
+  /// The name of whoever did it, kept here when their account is removed. Null with no actor: nobody was signed in.
+  actorName  String?
+  /// What the API was asked to do, such as "reports.setStatus": the resource and the handler.
+  operation  String?
+  /// The request: its method and path, the address it came from and the browser or app that sent it.
+  method     String?
+  path       String?
+  ip         String?
+  userAgent  String?
+  /// The HTTP status the API answered with. Null for entries made outside a request (the seed) and older ones.
+  statusCode Int?
+  /// Each field the change touched, before and after: [{ field, before, after, kind }], values as stored text.
+  /// Null for an action that changes no saved details (a sign-in), and for entries older than this column.
+  changes    Json?
+  at         DateTime  @default(now()) @onCreate(now())
 
   @@index([sort(at, Desc)])
   @@index([area, sort(at, Desc)])

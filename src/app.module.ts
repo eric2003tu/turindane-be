@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AuthenticationModule } from '@nestjs/authentication';
 import { AuthorizationModule } from '@nestjs/authorization';
@@ -7,6 +8,7 @@ import { AnalyticsModule } from './analytics/analytics.module.js';
 import { BadgesModule } from './badges/badges.module.js';
 import { TranslationModule } from './translation/translation.module.js';
 import { AuditModule } from './audit/audit.module.js';
+import { RequestLogGuard } from './audit/request-log.guard.js';
 import { AuthModule } from './auth/auth.module.js';
 import { CacheModule } from './cache/cache.module.js';
 import { envSchema, type Env } from './config/env.js';
@@ -69,5 +71,7 @@ import { UsersModule } from './users/users.module.js';
     TranslationModule,
     DemoModule,
   ],
+  // In the root module, so it runs before every other global guard: requests refused at sign-in are named too.
+  providers: [{ provide: APP_GUARD, useClass: RequestLogGuard }],
 })
 export class AppModule {}
