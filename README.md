@@ -164,7 +164,8 @@ npm run test:e2e     # the whole app against DATABASE_URL; needs the demo data
 ## Production
 
 - Set `NODE_ENV=production`, a `JWT_SECRET` of at least 32 bytes, `REDIS_URL` and `CORS_ORIGINS`. The app refuses to start without the secret, or with `DEMO_RESET_ENABLED=true`.
-- Build once (`npm run build`) and run `node dist/main.js`. Apply migrations as a release step (`npm run db:migrate`), not from every instance.
+- Build once (`npm run build`), then `npm start`, which runs the compiled `dist/main.js`. Never start with `nest start` in production: it compiles everything again, and checking this project's types takes several GB of memory, more than a small instance has. Apply migrations as a release step (`npm run db:migrate`), not from every instance.
+- On Render: build command `npm install && npm run build`, start command `npm start`, health check path `/health`. Render sets `PORT`. Everything else goes under Environment, since `.env` is not in the repository.
 - Logs are JSON lines on stdout, with passwords and tokens redacted.
 - On SIGTERM, `/health` answers 503 for a second so the load balancer stops sending traffic; then the app closes its database connections.
 - Monitoring uses [NestJS Observe](https://docs.nestjs.com/observability): run `npx @nestjs/observe link` once to connect the project.
