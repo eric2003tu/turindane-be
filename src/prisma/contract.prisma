@@ -1,0 +1,631 @@
+// use prisma-8
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
+// Turindane: residents report problems in their neighbourhood; the cell office and the
+// institution in charge of the problem's type handle them. Nobody approves a report.
+
+enum Role {
+  @@type("pg/text@1")
+  resident    = "resident"
+  leader      = "leader"
+  institution = "institution"
+  admin       = "admin"
+}
+
+enum UserStatus {
+  @@type("pg/text@1")
+  active    = "active"
+  suspended = "suspended"
+}
+
+/// Levels of local government a report climbs, from the cell office up to the national level.
+enum AdminLevel {
+  @@type("pg/text@1")
+  cell     = "cell"
+  sector   = "sector"
+  district = "district"
+  province = "province"
+  country  = "country"
+}
+
+enum ReportStatus {
+  @@type("pg/text@1")
+  received    = "received"
+  in_progress = "in_progress"
+  resolved    = "resolved"
+  closed      = "closed"
+}
+
+enum Priority {
+  @@type("pg/text@1")
+  low      = "low"
+  medium   = "medium"
+  high     = "high"
+  critical = "critical"
+}
+
+enum Category {
+  @@type("pg/text@1")
+  theft      = "theft"
+  burglary   = "burglary"
+  assault    = "assault"
+  vandalism  = "vandalism"
+  suspicious = "suspicious"
+  traffic    = "traffic"
+  road       = "road"
+  lighting   = "lighting"
+  water      = "water"
+  fire       = "fire"
+  medical    = "medical"
+  security   = "security"
+  disaster   = "disaster"
+  noise      = "noise"
+  other      = "other"
+}
+
+enum PhotoStage {
+  @@type("pg/text@1")
+  report = "report"
+  update = "update"
+  after  = "after"
+}
+
+enum EventKind {
+  @@type("pg/text@1")
+  created   = "created"
+  status    = "status"
+  assigned  = "assigned"
+  escalated = "escalated"
+  note      = "note"
+  priority  = "priority"
+  photos    = "photos"
+  followup  = "followup"
+  umuganda  = "umuganda"
+  feedback  = "feedback"
+}
+
+enum AlertSeverity {
+  @@type("pg/text@1")
+  info     = "info"
+  warning  = "warning"
+  critical = "critical"
+}
+
+enum NotificationKind {
+  @@type("pg/text@1")
+  report     = "report"
+  comment    = "comment"
+  alert      = "alert"
+  message    = "message"
+  moderation = "moderation"
+  system     = "system"
+}
+
+enum ModActionKind {
+  @@type("pg/text@1")
+  flag_cleared    = "flag_cleared"
+  unpublished     = "unpublished"
+  suspended       = "suspended"
+  reinstated      = "reinstated"
+  warned          = "warned"
+  comment_removed = "comment_removed"
+  report_deleted  = "report_deleted"
+  photo_removed   = "photo_removed"
+}
+
+enum FeedbackTopic {
+  @@type("pg/text@1")
+  idea    = "idea"
+  problem = "problem"
+  praise  = "praise"
+}
+
+enum AuditArea {
+  @@type("pg/text@1")
+  auth       = "auth"
+  reports    = "reports"
+  people     = "people"
+  alerts     = "alerts"
+  settings   = "settings"
+  moderation = "moderation"
+  messages   = "messages"
+  feedback   = "feedback"
+}
+
+/// A place in Rwanda. The province is kept beside the district so areas filter in SQL.
+model mixin Located {
+  province String
+  district String
+  sector   String
+  cell     String
+  village  String
+
+  @@index([district, sector, cell])
+  @@index([province])
+}
+
+/* ── People and organisations ─────────────────────────────── */
+
+model User {
+  id                String      @id @onCreate(uuid(7))
+  name              String
+  email             String      @unique
+  phone             String
+  passwordHash      String
+  role              Role
+  status            UserStatus
+  +Located
+  /// Job title: plain text, or a stored message ({ key, params }) the app translates.
+  title             Json?
+  leaderLevel       AdminLevel?
+  institutionId     String?
+  institution       Institution? @relation(fields: [institutionId], references: [id], onDelete: SetNull)
+  bio               String?
+  prefAreaAlerts    Boolean     @default(true)
+  prefReportUpdates Boolean     @default(true)
+  prefComments      Boolean     @default(true)
+  prefSms           Boolean     @default(false)
+  prefWeeklyDigest  Boolean     @default(true)
+  joinedAt          DateTime    @default(now()) @onCreate(now())
+  updatedAt         temporal.UpdatedAt
+
+  @@index([role, leaderLevel])
+  @@index([institutionId])
+}
+
+model Institution {
+  id          String   @id @onCreate(uuid(7))
+  name        String
+  shortName   String
+  description String
+  phone       String
+  email       String
+  address     String
+  /// Districts it serves.
+  coverage    String[]
+  cover       String?
+  logo        String?
+  /// The staff member leaders and administrators reach it through. One person leads one institution.
+  leaderId    String?  @unique
+  leader      User?    @relation(fields: [leaderId], references: [id], onDelete: SetNull)
+  categories  InstitutionCategory[]
+  createdAt   temporal.CreatedAt
+  updatedAt   temporal.UpdatedAt
+}
+
+/// Report types an institution is in charge of. A type has at most one institution in charge.
+model InstitutionCategory {
+  category      Category    @id
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+
+  @@index([institutionId])
+}
+
+/* ── Reports ──────────────────────────────────────────────── */
+
+model Report {
+  id               String       @id @onCreate(uuid(7))
+  /// Shown as TR-<number>.
+  number           Int          @unique @default(autoincrement())
+  title            String
+  description      String
+  category         Category
+  priority         Priority
+  status           ReportStatus
+  +Located
+  address          String
+  /// Position on the map of Rwanda, in the frontend's map units.
+  pinX             Float
+  pinY             Float
+  authorId         String?
+  author           User?        @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  anonymous        Boolean
+  occurredAt       DateTime
+  views            Int          @default(0)
+  /// The level of local government handling the report now. Reports start at the cell.
+  level            AdminLevel
+  leaderId         String?
+  leader           User?        @relation(fields: [leaderId], references: [id], onDelete: SetNull)
+  institutionId    String?
+  institution      Institution? @relation(fields: [institutionId], references: [id], onDelete: SetNull)
+  assigneeId       String?
+  assignee         User?        @relation(fields: [assigneeId], references: [id], onDelete: SetNull)
+  flagReason       String?
+  flaggedById      String?
+  flaggedBy        User?        @relation(fields: [flaggedById], references: [id], onDelete: SetNull)
+  flaggedAt        DateTime?
+  closedReason     String?
+  /// Taken off the public list by an administrator. Its reporter still sees it.
+  hidden           Boolean      @default(false)
+  /// The Umuganda morning it is planned for (the last Saturday of a month).
+  umugandaDate     Date?
+  umugandaById     String?
+  umugandaBy       User?        @relation(fields: [umugandaById], references: [id], onDelete: SetNull)
+  umugandaAt       DateTime?
+  umugandaNote     String?
+  umugandaDoneAt   DateTime?
+  umugandaDoneById String?
+  umugandaDoneBy   User?        @relation(fields: [umugandaDoneById], references: [id], onDelete: SetNull)
+  umugandaDoneNote String?
+  /// When someone other than the reporter first acted on it. Null: nobody has yet.
+  firstResponseAt  DateTime?
+  /// When it was last marked as resolved, while it is resolved.
+  resolvedAt       DateTime?
+  createdAt        DateTime     @default(now()) @onCreate(now())
+  /// Moves only for changes that are news to followers, not for a view or a follow.
+  updatedAt        DateTime     @default(now()) @onCreate(now())
+  photos           ReportPhoto[]
+  events           ReportEvent[]
+  comments         ReportComment[]
+  upvotes          ReportUpvote[]
+  followers        ReportFollower[]
+
+  @@index([sort(createdAt, Desc)])
+  @@index([status, category])
+  @@index([institutionId])
+  @@index([leaderId])
+  @@index([authorId])
+  @@index([assigneeId])
+  @@index([flaggedAt])
+  @@index([umugandaDate])
+}
+
+model ReportPhoto {
+  id       String     @id @onCreate(uuid(7))
+  reportId String
+  report   Report     @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  /// A library path (/photos/…) or an uploaded file (/media/<id>).
+  src      String
+  stage    PhotoStage
+  byId     String?
+  by       User?      @relation(fields: [byId], references: [id], onDelete: SetNull)
+  at       DateTime   @default(now()) @onCreate(now())
+
+  @@index([reportId])
+}
+
+model ReportEvent {
+  id       String    @id @onCreate(uuid(7))
+  reportId String
+  report   Report    @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  kind     EventKind
+  /// Plain text or a stored message ({ key, params }).
+  label    Json
+  byId     String?
+  by       User?     @relation(fields: [byId], references: [id], onDelete: SetNull)
+  note     String?
+  at       DateTime  @default(now()) @onCreate(now())
+
+  @@index([reportId, at])
+}
+
+model ReportComment {
+  id        String   @id @onCreate(uuid(7))
+  reportId  String
+  report    Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  authorId  String?
+  author    User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  body      String
+  /// Written by a leader, institution staff or an administrator.
+  official  Boolean
+  createdAt DateTime @default(now()) @onCreate(now())
+
+  @@index([reportId, createdAt])
+}
+
+model ReportUpvote {
+  reportId  String
+  report    Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @onCreate(now())
+
+  @@id([reportId, userId])
+  @@index([userId])
+}
+
+model ReportFollower {
+  reportId  String
+  report    Report    @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// When the follower last opened the report, to show what changed since.
+  seenAt    DateTime?
+  createdAt DateTime  @default(now()) @onCreate(now())
+
+  @@id([reportId, userId])
+  @@index([userId])
+}
+
+/* ── Alerts ───────────────────────────────────────────────── */
+
+model Alert {
+  id              String        @id @onCreate(uuid(7))
+  title           String
+  message         String
+  severity        AlertSeverity
+  /// The area as people write it: "Kimironko, Gasabo", "Musanze district", "City of Kigali", "Rwanda".
+  area            String
+  createdById     String?
+  createdBy       User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  expiresAt       DateTime
+  active          Boolean
+  pinned          Boolean       @default(false)
+  guidance        String[]
+  cover           String?
+  createdAt       DateTime      @default(now()) @onCreate(now())
+  updatedAt       temporal.UpdatedAt
+  acknowledgments AlertAcknowledgment[]
+
+  @@index([active, expiresAt])
+}
+
+model AlertAcknowledgment {
+  alertId String
+  alert   Alert    @relation(fields: [alertId], references: [id], onDelete: Cascade)
+  userId  String
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  at      DateTime @default(now()) @onCreate(now())
+
+  @@id([alertId, userId])
+}
+
+/* ── Inbox ────────────────────────────────────────────────── */
+
+/// A conversation with one person, or with an institution's shared inbox.
+model Message {
+  id                    String       @id @onCreate(uuid(7))
+  toUserId              String?
+  toUser                User?        @relation(fields: [toUserId], references: [id], onDelete: Cascade)
+  toInstitutionId       String?
+  toInstitution         Institution? @relation(fields: [toInstitutionId], references: [id], onDelete: Cascade)
+  fromId                String?
+  from                  User?        @relation(fields: [fromId], references: [id], onDelete: SetNull)
+  subject               Json
+  body                  Json
+  reportId              String?
+  report                Report?      @relation(fields: [reportId], references: [id], onDelete: SetNull)
+  /// Set when an institution asked an office how far a report has got. Requests sent together share a batch.
+  followUpBatch         String?
+  followUpInstitutionId String?
+  followUpInstitution   Institution? @relation(fields: [followUpInstitutionId], references: [id], onDelete: SetNull)
+  followUpLevel         AdminLevel?
+  read                  Boolean      @default(false)
+  createdAt             DateTime     @default(now()) @onCreate(now())
+  /// The newest reply, or the message itself: inboxes sort by it.
+  lastActivityAt        DateTime     @default(now()) @onCreate(now())
+  replies               MessageReply[]
+
+  @@index([toUserId, sort(lastActivityAt, Desc)])
+  @@index([toInstitutionId, sort(lastActivityAt, Desc)])
+  @@index([fromId])
+  @@index([reportId])
+  @@check(expression: sql`("toUserId" IS NULL) <> ("toInstitutionId" IS NULL)`, name: "message_one_recipient")
+}
+
+model MessageReply {
+  id        String   @id @onCreate(uuid(7))
+  messageId String
+  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  fromId    String?
+  from      User?    @relation(fields: [fromId], references: [id], onDelete: SetNull)
+  body      String
+  createdAt DateTime @default(now()) @onCreate(now())
+
+  @@index([messageId, createdAt])
+}
+
+model Notification {
+  id        String           @id @onCreate(uuid(7))
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      NotificationKind
+  title     Json
+  body      Json
+  href      String
+  read      Boolean          @default(false)
+  createdAt DateTime         @default(now()) @onCreate(now())
+
+  @@index([userId, sort(createdAt, Desc)])
+}
+
+/* ── Moderation, feedback and the audit log ───────────────── */
+
+model ModAction {
+  id          String        @id @onCreate(uuid(7))
+  byId        String?
+  by          User?         @relation(fields: [byId], references: [id], onDelete: SetNull)
+  action      ModActionKind
+  targetLabel Json
+  targetHref  String?
+  reason      String?
+  at          DateTime      @default(now()) @onCreate(now())
+
+  @@index([sort(at, Desc)])
+}
+
+/// A reporter's verdict on how their report was handled, or a note about the platform.
+model Feedback {
+  id       String         @id @onCreate(uuid(7))
+  userId   String?
+  user     User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  reportId String?
+  report   Report?        @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  rating   Int
+  /// For a report: whether the problem is really gone. No sends a resolved report back.
+  fixed    Boolean?
+  comment  String?
+  topic    FeedbackTopic?
+  reopened Boolean        @default(false)
+  at       DateTime       @default(now()) @onCreate(now())
+
+  @@unique([reportId, userId])
+  @@index([sort(at, Desc)])
+  @@check(expression: sql`"rating" BETWEEN 1 AND 5`, name: "feedback_rating_range")
+}
+
+model AuditEntry {
+  id      String    @id @onCreate(uuid(7))
+  actorId String?
+  actor   User?     @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  area    AuditArea
+  action  Json
+  target  Json?
+  href    String?
+  detail  Json?
+  at      DateTime  @default(now()) @onCreate(now())
+
+  @@index([sort(at, Desc)])
+  @@index([area, sort(at, Desc)])
+}
+
+/// The platform's settings: one row.
+model Settings {
+  id                      String     @id
+  allowAnonymous          Boolean
+  requirePhoto            Boolean
+  autoRouteToInstitutions Boolean
+  smsAlerts               Boolean
+  emailDigest             Boolean
+  disabledCategories      Category[]
+  /// Hours an open report may wait for its first response before it counts as overdue.
+  responseHours           Int
+  /// Days an open report may stay open before it counts as overdue.
+  resolveDays             Int
+  updatedAt               temporal.UpdatedAt
+
+  @@check(expression: sql`"id" = 'platform'`, name: "settings_single_row")
+  @@check(expression: sql`"responseHours" > 0 AND "resolveDays" > 0`, name: "settings_targets_positive")
+}
+
+/* ── Accounts ─────────────────────────────────────────────── */
+
+/// Refresh tokens issued at sign-in. Each rotation stays in the family of the original sign-in.
+model RefreshToken {
+  /// SHA-256 of the token.
+  id              String    @id
+  familyId        String
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt       DateTime
+  expiresAt       DateTime
+  familyExpiresAt DateTime
+  usedAt          DateTime?
+  claims          Json?
+
+  @@index([familyId])
+  @@index([userId])
+  @@index([familyExpiresAt])
+}
+
+model RevokedTokenFamily {
+  familyId  String   @id
+  revokedAt DateTime
+  /// After this, no token of the family can be used anyway, so the row can go.
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}
+
+model PasswordReset {
+  /// SHA-256 of the token sent to the person.
+  id        String    @id
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now()) @onCreate(now())
+
+  @@index([userId])
+}
+
+/// Rwanda's administrative units, from the provinces down to the villages (imidugudu): the
+/// hierarchy every office, leader, report and alert belongs to. Seeded from src/seed/places.ts
+/// (npm run db:seed:geography). Ids are paths, so they read the same in every database:
+/// "gasabo", "gasabo.kimironko", "gasabo.kimironko.kibagabaga", "gasabo.kimironko.kibagabaga.akintwari".
+/// Reports and people keep the names of their place (+Located); the app checks them against these.
+
+/// The City of Kigali and the four provinces.
+model Province {
+  /// kigali, north, south, east or west.
+  id        String     @id
+  /// As the app shows it before translation: "City of Kigali", "Northern Province".
+  name      String     @unique
+  /// Order on screen.
+  position  Int
+  districts District[]
+}
+
+model District {
+  id         String   @id
+  /// District names are unique in Rwanda.
+  name       String   @unique
+  provinceId String
+  province   Province @relation(fields: [provinceId], references: [id], onDelete: Restrict)
+  sectors    Sector[]
+
+  @@index([provinceId])
+}
+
+model Sector {
+  id         String   @id
+  name       String
+  districtId String
+  district   District @relation(fields: [districtId], references: [id], onDelete: Restrict)
+  /// The sector's middle on the frontend's map of Rwanda, in its map units.
+  mapX       Float
+  mapY       Float
+  /// A circle of this radius around the middle stays inside the sector: report pins fall within it.
+  mapRadius  Float
+  cells      Cell[]
+
+  @@unique([districtId, name])
+}
+
+model Cell {
+  id       String    @id
+  name     String
+  sectorId String
+  sector   Sector    @relation(fields: [sectorId], references: [id], onDelete: Restrict)
+  villages Village[]
+
+  @@unique([sectorId, name])
+}
+
+/// Umudugudu: the smallest unit, where people live.
+model Village {
+  id     String @id
+  name   String
+  cellId String
+  cell   Cell   @relation(fields: [cellId], references: [id], onDelete: Restrict)
+
+  @@unique([cellId, name])
+}
+
+/// Photos and logos uploaded through the API.
+model Media {
+  id        String   @id @onCreate(uuid(7))
+  mime      String
+  size      Int
+  data      Bytes
+  byId      String?
+  by        User?    @relation(fields: [byId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now()) @onCreate(now())
+}
+
+/// Machine translations of what people write (report titles and descriptions, comments, messages, notes),
+/// made by MyMemory. One row per text and language, so each text is sent to MyMemory only once.
+model Translation {
+  /// SHA-256 of "<language>:<text>".
+  id        String   @id
+  /// The language translated into: en, fr or rw.
+  target    String
+  /// The language MyMemory found the text was in. Equal to target when it needed no translation.
+  source    String?
+  text      String
+  createdAt DateTime @default(now()) @onCreate(now())
+}
