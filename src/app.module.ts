@@ -10,6 +10,7 @@ import { jwtSecret } from './config/jwt-secret.js';
 import { DatabaseModule } from './database/database.module.js';
 import { GeographyModule } from './geography/geography.module.js';
 import { HealthModule } from './health/health.module.js';
+import { MediaModule } from './media/media.module.js';
 import { ModerationModule } from './moderation/moderation.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { ObserveModule } from './observe.js';
@@ -48,6 +49,7 @@ import { UsersModule } from './users/users.module.js';
     UsersModule,
     AuthModule,
     GeographyModule,
+    MediaModule,
   ],
 })
 export class AppModule {}
