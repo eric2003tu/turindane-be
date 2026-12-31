@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, getSchemaPath } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -22,7 +22,7 @@ import {
 import { PageQueryDto } from '../common/pagination.js';
 import { PlaceDto, PlaceResponseDto } from '../common/place.dto.js';
 import { optional, QueryBoolean, QueryList } from '../common/query.js';
-import { ApiText } from '../common/text.js';
+import { ApiText, MsgDto } from '../common/text.js';
 import { LEVELS, MAX_REPORT_PHOTOS, PRIORITIES, STATUSES } from '../domain/catalog.js';
 import type { Text } from '../domain/text.js';
 import type { AdminLevel, CategoryId, Priority, ReportStatus } from '../domain/types.js';
@@ -295,6 +295,20 @@ export class ListSummaryDto {
   @ApiPropertyOptional({ type: OldestOpenDto }) oldestOpen?: OldestOpenDto;
 }
 
+export class SimilarReportDto {
+  @ApiProperty() id: string;
+  @ApiProperty({ example: 'TR-3042' }) code: string;
+  @ApiProperty() title: string;
+  @ApiProperty({ enum: STATUS_IDS }) status: ReportStatus;
+  @ApiProperty() createdAt: string;
+}
+
+/** Signs a report may be a duplicate or spam, for the people handling it to check. Nothing is decided for them. */
+export class ReportWarningsDto {
+  @ApiProperty({ type: SimilarReportDto, isArray: true, description: 'Open reports of the same kind from the same cell, sent within a week of it' }) duplicates: SimilarReportDto[];
+  @ApiProperty({ type: 'array', items: { oneOf: [{ type: 'string' }, { $ref: getSchemaPath(MsgDto) }] }, description: 'Why it may be spam, one reason each' }) spam: Text[];
+}
+
 export class ReportDetailDto extends ReportSummaryDto {
   @ApiProperty({ type: ReportPhotoDto, isArray: true }) photos: ReportPhotoDto[];
   @ApiProperty({ type: TimelineEventDto, isArray: true, description: 'Oldest first' }) timeline: TimelineEventDto[];
@@ -304,6 +318,7 @@ export class ReportDetailDto extends ReportSummaryDto {
   @ApiPropertyOptional({ type: ReportFeedbackDto, description: "The reporter's verdict, for the reporter and the people handling it" }) feedback?: ReportFeedbackDto;
   @ApiPropertyOptional({ description: 'When the viewer last opened it, if they follow it' }) seenAt?: string;
   @ApiProperty({ type: ReportAbilitiesDto }) can: ReportAbilitiesDto;
+  @ApiPropertyOptional({ type: ReportWarningsDto, description: 'For leaders, institution staff and administrators, when there is something to check' }) warnings?: ReportWarningsDto;
 }
 
 export class MapPinDto {

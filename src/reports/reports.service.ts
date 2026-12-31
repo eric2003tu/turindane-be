@@ -8,6 +8,7 @@ import { pageWindow, toPage, type Page } from '../common/pagination.js';
 import { asText } from '../common/text.js';
 import { levelRank, PRIORITY_RANK, provinceOf, SENSITIVE_CATEGORIES } from '../domain/catalog.js';
 import { officeCode } from '../domain/hierarchy.js';
+import { msg, type Text } from '../domain/text.js';
 import type { AdminLevel, Place, Priority } from '../domain/types.js';
 import { Database } from '../database/database.service.js';
 import { InstitutionsRepository } from '../institutions/institutions.repository.js';
@@ -36,6 +37,7 @@ import type {
   ListSummaryDto,
   PublicReportDto,
   ReportActivityDto,
+  ReportWarningsDto,
   ViewResultDto,
 } from './reports.dto.js';
 import { ANONYMOUS, maskFor, showsAuthor, toCommentDto, toEventDto, toPhotoDto, toReportSummary, type ReportExtras } from './reports.mapper.js';
@@ -169,6 +171,63 @@ export class ReportsService {
           : undefined,
       seenAt: extras.seenAt?.toISOString(),
       can: await this.abilities(actor, report),
+      warnings: actor.role === 'resident' ? undefined : await this.warnings(report),
+    };
+  }
+
+  /**
+   * Signs a report may be a duplicate or spam, for the people handling it: the three open reports of the
+   * same kind from the same cell within a week of it that are closest in time, those with the same title
+   * first; a reporter who sent many reports in a day, or the same title again; a description made of one
+   * repeated character. None names the reporter.
+   */
+  private async warnings(report: ReportContext): Promise<ReportWarningsDto | undefined> {
+    const orm = this.db.orm;
+    const week = 7 * DAY;
+    const from = new Date(report.createdAt.getTime() - week);
+    const to = new Date(report.createdAt.getTime() + week);
+    const [similar, sent] = await Promise.all([
+      orm.Report.where((r) =>
+        and(
+          r.id.neq(report.id),
+          r.category.eq(report.category),
+          r.district.eq(report.district),
+          r.sector.eq(report.sector),
+          r.cell.eq(report.cell),
+          r.status.in([...OPEN]),
+          r.hidden.eq(false),
+          r.createdAt.gte(from),
+          r.createdAt.lte(to),
+        ),
+      )
+        .orderBy((r) => r.createdAt.desc())
+        .limit(20)
+        .all(),
+      report.authorId
+        ? orm.Report.select('id', 'number', 'title', 'createdAt')
+            .where((r) => and(r.authorId.eq(report.authorId!), r.id.neq(report.id), r.createdAt.gte(from), r.createdAt.lte(to)))
+            .all()
+        : Promise.resolve([]),
+    ]);
+    const title = report.title.trim().toLowerCase();
+    const distance = (r: { title: string; createdAt: Date }) =>
+      (r.title.trim().toLowerCase() === title ? 0 : week * 2) + Math.abs(r.createdAt.getTime() - report.createdAt.getTime());
+    const closest = similar.sort((a, b) => distance(a) - distance(b)).slice(0, 3);
+    const spam: Text[] = [];
+    const sameDay = sent.filter((r) => Math.abs(r.createdAt.getTime() - report.createdAt.getTime()) < DAY / 2).length + 1;
+    if (sameDay >= 5) spam.push(msg('The reporter sent {count} reports within a day', { count: String(sameDay) }));
+    const repeated = sent.find((r) => r.title.trim().toLowerCase() === title);
+    if (repeated) spam.push(msg('The reporter sent a report with the same title: {code}', { code: codeOf(repeated) }));
+    const letters = report.description.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+    const counts = new Map<string, number>();
+    for (const c of letters) counts.set(c, (counts.get(c) ?? 0) + 1);
+    let most = 0;
+    for (const n of counts.values()) most = Math.max(most, n);
+    if (letters.length < 10 || most / letters.length > 0.5) spam.push(msg('The description is mostly one repeated character'));
+    if (closest.length === 0 && spam.length === 0) return undefined;
+    return {
+      duplicates: closest.map((r) => ({ id: r.id, code: codeOf(r), title: r.title, status: r.status, createdAt: r.createdAt.toISOString() })),
+      spam,
     };
   }
 
