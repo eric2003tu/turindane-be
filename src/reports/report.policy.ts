@@ -24,6 +24,12 @@ export const inCharge = (user: AuthUser, r: ReportContext) => user.role === 'ins
 const isAuthor = (user: AuthUser, r: ReportContext) => r.authorId === user.id;
 
 /**
+ * The position the reporter shared from their phone is for the people who act on the report: the reporter,
+ * administrators, the leaders over its area and the institutions on it. Everyone else sees the pin on the map.
+ */
+export const seesLocation = (user: AuthUser, r: ReportContext) => user.role === 'admin' || isAuthor(user, r) || covers(user, r) || assignedToTeam(user, r) || inCharge(user, r);
+
+/**
  * Who may do what with a report: the same rules as the frontend's action
  * panels. No one approves a report; it is public, and with the office and
  * the institution in charge, as soon as it is sent.

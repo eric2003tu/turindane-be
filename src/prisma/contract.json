@@ -2409,6 +2409,13 @@
           },
           "Report": {
             "fields": {
+              "accuracy": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/float8@1",
+                  "kind": "scalar"
+                }
+              },
               "address": {
                 "nullable": false,
                 "type": {
@@ -2543,6 +2550,13 @@
                   "kind": "scalar"
                 }
               },
+              "latitude": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/float8@1",
+                  "kind": "scalar"
+                }
+              },
               "leaderId": {
                 "nullable": true,
                 "type": {
@@ -2561,6 +2575,13 @@
                   "entityName": "AdminLevel",
                   "namespaceId": "public",
                   "plane": "domain"
+                }
+              },
+              "longitude": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/float8@1",
+                  "kind": "scalar"
                 }
               },
               "number": {
@@ -2922,6 +2943,9 @@
             },
             "storage": {
               "fields": {
+                "accuracy": {
+                  "column": "accuracy"
+                },
                 "address": {
                   "column": "address"
                 },
@@ -2973,11 +2997,17 @@
                 "institutionId": {
                   "column": "institutionId"
                 },
+                "latitude": {
+                  "column": "latitude"
+                },
                 "leaderId": {
                   "column": "leaderId"
                 },
                 "level": {
                   "column": "level"
+                },
+                "longitude": {
+                  "column": "longitude"
                 },
                 "number": {
                   "column": "number"
@@ -6070,6 +6100,11 @@
                 }
               ],
               "columns": {
+                "accuracy": {
+                  "codecId": "pg/float8@1",
+                  "dataType": "pg/float8",
+                  "nullable": true
+                },
                 "address": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -6178,6 +6213,11 @@
                   "dataType": "pg/text",
                   "nullable": true
                 },
+                "latitude": {
+                  "codecId": "pg/float8@1",
+                  "dataType": "pg/float8",
+                  "nullable": true
+                },
                 "leaderId": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -6193,6 +6233,11 @@
                     "namespaceId": "public",
                     "plane": "storage"
                   }
+                },
+                "longitude": {
+                  "codecId": "pg/float8@1",
+                  "dataType": "pg/float8",
+                  "nullable": true
                 },
                 "number": {
                   "codecId": "pg/int4@1",
@@ -7894,7 +7939,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "da151f4b710db920e1bbce865c6bf9ac048642e18493b56fdd82583d25df7aa9"
+    "storageHash": "3fb9679a36778f84c8cfdc2e8e591b6b59b7b00c0df3e78bf4945f9474a88047"
   },
   "execution": {
     "executionHash": "d05eb39bb0aea532a7e3b22e17be91d76446dd721f87608ce82e39bd711dba7d",

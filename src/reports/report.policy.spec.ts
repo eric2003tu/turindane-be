@@ -1,5 +1,5 @@
 import type { AuthUser } from '../auth/auth.types.js';
-import { ReportPolicy } from './report.policy.js';
+import { ReportPolicy, seesLocation } from './report.policy.js';
 import type { ReportContext } from './reports.types.js';
 
 const kibagabaga = { province: 'kigali', district: 'Gasabo', sector: 'Kimironko', cell: 'Kibagabaga', village: 'Akintwari' };
@@ -34,6 +34,19 @@ const rib = person('u_rib', 'institution', { institutionId: 'inst_rib' });
 const admin = person('u_admin', 'admin');
 
 describe('ReportPolicy', () => {
+  it("shows the reporter's shared position only to them, administrators and the people handling it", () => {
+    const sent = report({ inChargeId: 'inst_rib' });
+    expect(seesLocation(author, sent)).toBe(true);
+    expect(seesLocation(admin, sent)).toBe(true);
+    expect(seesLocation(cellLeader, sent)).toBe(true);
+    expect(seesLocation(sectorLeader, sent)).toBe(true);
+    expect(seesLocation(rib, sent)).toBe(true);
+    expect(seesLocation(rib, report({ institutionId: 'inst_rib' }))).toBe(true);
+    expect(seesLocation(neighbour, sent)).toBe(false);
+    expect(seesLocation(farLeader, sent)).toBe(false);
+    expect(seesLocation(person('u_reg', 'institution', { institutionId: 'inst_reg' }), sent)).toBe(false);
+  });
+
   it('shows a hidden report only to its reporter and the people handling it', () => {
     const hidden = report({ hidden: true, inChargeId: 'inst_rib' });
     expect(policy.view(author, hidden)).toBe(true);

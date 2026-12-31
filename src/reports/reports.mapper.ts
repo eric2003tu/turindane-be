@@ -2,7 +2,8 @@ import type { AuthUser } from '../auth/auth.types.js';
 import { placeOf } from '../common/place.dto.js';
 import { asText } from '../common/text.js';
 import type { PersonDto } from '../users/users.dto.js';
-import type { CommentDto, ReportPhotoDto, ReportSummaryDto, TimelineEventDto, UmugandaTaskDto } from './reports.dto.js';
+import { seesLocation } from './report.policy.js';
+import type { CommentDto, LocationDto, ReportPhotoDto, ReportSummaryDto, TimelineEventDto, UmugandaTaskDto } from './reports.dto.js';
 import { codeOf, type ReportCommentRow, type ReportContext, type ReportEventRow, type ReportPhotoRow } from './reports.types.js';
 
 /** Stands in for an anonymous reporter's id wherever the viewer may not know who it is. */
@@ -34,6 +35,12 @@ export const maskFor = (r: ReportContext, viewer: AuthUser) => {
 };
 
 const iso = (d: Date | null | undefined) => (d ? d.toISOString() : undefined);
+
+/** The position the reporter shared, for the viewers who may see it. */
+function locationFor(r: ReportContext, viewer: AuthUser): LocationDto | undefined {
+  if (r.latitude === null || r.longitude === null || !seesLocation(viewer, r)) return undefined;
+  return { latitude: r.latitude, longitude: r.longitude, accuracy: r.accuracy ?? undefined };
+}
 const day = (d: unknown) => (d instanceof Date ? d.toISOString().slice(0, 10) : String(d));
 
 function umugandaOf(r: ReportContext, mask: (id: string | null) => string): UmugandaTaskDto | undefined {
@@ -61,6 +68,7 @@ export function toReportSummary(r: ReportContext, viewer: AuthUser, extras: Repo
     place: { province: r.province, ...placeOf(r) },
     address: r.address,
     pin: { x: r.pinX, y: r.pinY },
+    location: locationFor(r, viewer),
     anonymous: r.anonymous,
     authorId: showsAuthor(r, viewer) ? (r.authorId ?? undefined) : undefined,
     createdAt: r.createdAt.toISOString(),

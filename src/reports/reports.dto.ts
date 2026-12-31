@@ -45,6 +45,12 @@ export class PinDto {
   @ApiProperty() y: number;
 }
 
+export class LocationDto {
+  @ApiProperty({ example: -1.9536, description: 'Degrees' }) latitude: number;
+  @ApiProperty({ example: 30.0928, description: 'Degrees' }) longitude: number;
+  @ApiPropertyOptional({ example: 12, description: 'How close the position is, in metres, as the phone reported it' }) accuracy?: number;
+}
+
 export class FlagDto {
   @ApiProperty() reason: string;
   @ApiProperty() byId: string;
@@ -77,6 +83,11 @@ export class ReportSummaryDto {
   @ApiProperty({ type: PlaceResponseDto }) place: PlaceResponseDto;
   @ApiProperty() address: string;
   @ApiProperty({ type: PinDto }) pin: PinDto;
+  @ApiPropertyOptional({
+    type: LocationDto,
+    description: "Where the reporter's phone placed them when they shared their location. Only the reporter, administrators, and the leaders and institutions handling the report see it.",
+  })
+  location?: LocationDto;
   @ApiProperty() anonymous: boolean;
   @ApiPropertyOptional({ description: 'Left out when the reporter is anonymous, unless the viewer is the reporter or an administrator' }) authorId?: string;
   @ApiProperty() createdAt: string;
@@ -382,6 +393,16 @@ export class PinInputDto {
   @ApiProperty() @IsNumber() @Min(0) @Max(100_000) y: number;
 }
 
+/** Rwanda's extremes, with a little room for a phone's error at the border. */
+const RWANDA = { south: -2.95, north: -0.95, west: 28.75, east: 31 };
+const OUTSIDE = { message: '$property must be inside Rwanda' };
+
+export class LocationInputDto {
+  @ApiProperty({ example: -1.9536 }) @IsNumber() @Min(RWANDA.south, OUTSIDE) @Max(RWANDA.north, OUTSIDE) latitude: number;
+  @ApiProperty({ example: 30.0928 }) @IsNumber() @Min(RWANDA.west, OUTSIDE) @Max(RWANDA.east, OUTSIDE) longitude: number;
+  @ApiProperty({ example: 12, description: 'How close the position is, in metres, as the phone reported it' }) @IsNumber() @Min(0) @Max(100_000) accuracy: number;
+}
+
 export class CreateReportDto {
   @ApiProperty() @Transform(trim) @IsString() @Length(5, 140) title: string;
   @ApiProperty() @Transform(trim) @IsString() @Length(10, 4000) description: string;
@@ -404,6 +425,12 @@ export class CreateReportDto {
   @ValidateNested()
   @Type(() => PinInputDto)
   pin?: PinInputDto;
+
+  @ApiPropertyOptional({ type: LocationInputDto, description: "The reporter's position from their phone, when they share it" })
+  @ValidateIf(optional)
+  @ValidateNested()
+  @Type(() => LocationInputDto)
+  location?: LocationInputDto;
 }
 
 export class EditReportDto {

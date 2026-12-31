@@ -223,6 +223,11 @@ model Report {
   /// Position on the map of Rwanda, in the frontend's map units.
   pinX             Float
   pinY             Float
+  /// Where the reporter's phone placed them, when they shared their location: degrees.
+  latitude         Float?
+  longitude        Float?
+  /// How close that position is, in metres, as the phone reported it.
+  accuracy         Float?
   authorId         String?
   author           User?        @relation(fields: [authorId], references: [id], onDelete: SetNull)
   anonymous        Boolean

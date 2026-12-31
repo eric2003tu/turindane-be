@@ -66,7 +66,7 @@ With `DEMO_RESET_ENABLED=true`, an administrator can reload the demo data from t
 3. The institution takes charge, gives it to a member of its team, asks the offices for news, or returns it to the leader.
 4. When it is marked resolved, the reporter is asked whether it is really fixed. A "no" reopens it.
 
-The reporter can edit or withdraw the report until someone else acts on it. Anonymous reports hide their author from everyone except administrators. Neighbours confirm, follow, comment on and flag reports. Leaders can put road, water and similar jobs on the list for the next **Umuganda**, the community work morning on the last Saturday of each month.
+The reporter can edit or withdraw the report until someone else acts on it. Anonymous reports hide their author from everyone except administrators. A reporter at the spot can share their phone's location with the report; only they, administrators and the leaders and institutions handling it see those coordinates, and everyone else sees the pin on the map. Neighbours confirm, follow, comment on and flag reports. Leaders can put road, water and similar jobs on the list for the next **Umuganda**, the community work morning on the last Saturday of each month.
 
 ## The API
 
