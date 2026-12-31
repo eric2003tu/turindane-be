@@ -66,8 +66,18 @@ export class PostgresRefreshTokenStore implements RefreshTokenStore {
     return (await this.db.orm.RevokedTokenFamily.first({ familyId })) !== null;
   }
 
+  /**
+   * Two queries however many devices the user signed in on: one by one, each sign-in cost two round
+   * trips, and a password reset waited half a minute for an account with many of them. A family revoked
+   * before is left as it is: its lifetime, and so its revocation's, never changes.
+   */
   async revokeUserRefreshTokens(userId: string): Promise<void> {
-    const families = await this.db.orm.RefreshToken.where({ userId }).groupBy('familyId').aggregate((a) => ({ tokens: a.count() }));
-    for (const { familyId } of families) await this.revokeRefreshTokenFamily(familyId);
+    const families = await this.db.orm.RefreshToken.where({ userId }).groupBy('familyId').aggregate((a) => ({ until: a.max('familyExpiresAt') }));
+    if (!families.length) return;
+    const now = new Date();
+    await this.db.orm.RevokedTokenFamily.createAndCount(
+      families.map(({ familyId, until }) => ({ familyId, revokedAt: now, expiresAt: until ?? new Date(now.getTime() + REVOCATION_KEEP_MS) })),
+      { onConflict: 'skip', conflictOn: ['familyId'] },
+    );
   }
 }
