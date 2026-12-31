@@ -52,6 +52,8 @@ const SHOWN_STEPS = ['status', 'escalated', 'assigned', 'note', 'umuganda', 'fol
 /** The parts of a place that name its unit at a level. Cell and sector names repeat, so parents count too. */
 export function unitOf(place: Place, level: AdminLevel) {
   switch (level) {
+    case 'village':
+      return { district: place.district, sector: place.sector, cell: place.cell, village: place.village };
     case 'cell':
       return { district: place.district, sector: place.sector, cell: place.cell };
     case 'sector':

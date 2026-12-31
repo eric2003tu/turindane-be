@@ -16,8 +16,8 @@ export interface Office {
 }
 
 /**
- * Local government: every place sits in a cell, a sector, a district and a
- * province, and each unit, plus the country, has one leader on the platform.
+ * Local government: every place sits in a village, a cell, a sector, a district
+ * and a province, and each unit, plus the country, has one leader on the platform.
  */
 @Injectable()
 export class OfficesService {
@@ -27,7 +27,7 @@ export class OfficesService {
   ) {}
 
   /**
-   * The offices responsible for a place, from its cell up to the national
+   * The offices responsible for a place, from its village up to the national
    * level, each with its active leader (the longest-serving one if a unit
    * has two). One query for the whole chain; cached unless `orm` is a
    * transaction, which must read what it sees.
@@ -38,6 +38,7 @@ export class OfficesService {
       const leaders = await (orm ?? this.db.orm).User.where({ role: 'leader', status: 'active' })
         .where((u) =>
           or(
+            and(u.leaderLevel.eq('village'), u.district.eq(place.district), u.sector.eq(place.sector), u.cell.eq(place.cell), u.village.eq(place.village)),
             and(u.leaderLevel.eq('cell'), u.district.eq(place.district), u.sector.eq(place.sector), u.cell.eq(place.cell)),
             and(u.leaderLevel.eq('sector'), u.district.eq(place.district), u.sector.eq(place.sector)),
             and(u.leaderLevel.eq('district'), u.district.eq(place.district)),
@@ -54,23 +55,32 @@ export class OfficesService {
       }));
     };
     if (orm) return load();
-    // The village doesn't change who leads: the cell is the lowest office.
-    return this.cache.remember('users', ['chain', place.district, place.sector, place.cell], load);
+    return this.cache.remember('users', ['chain', place.district, place.sector, place.cell, place.village], load);
   }
 
   /**
    * The leader of every unit at one level inside an area, for lists that break an area down: the sectors of
    * a district, the cells of a sector. The longest-serving one when a unit has two. Cached.
    */
-  leadersIn(level: AdminLevel, area: { province?: string; district?: string; sector?: string }): Promise<UserRow[]> {
-    return this.cache.remember('users', ['leaders-in', level, area.province ?? '', area.district ?? '', area.sector ?? ''], async () => {
+  leadersIn(level: AdminLevel, area: { province?: string; district?: string; sector?: string; cell?: string }): Promise<UserRow[]> {
+    return this.cache.remember('users', ['leaders-in', level, area.province ?? '', area.district ?? '', area.sector ?? '', area.cell ?? ''], async () => {
       const rows = await this.db.orm.User.where({ role: 'leader', status: 'active', leaderLevel: level })
         .with((q) => !!area.province && q.where({ province: area.province! }))
         .with((q) => !!area.district && q.where({ district: area.district! }))
         .with((q) => !!area.sector && q.where({ sector: area.sector! }))
+        .with((q) => !!area.cell && q.where({ cell: area.cell! }))
         .orderBy([(u) => u.joinedAt.asc(), (u) => u.id.asc()])
         .all();
-      const unit = (u: UserRow) => (level === 'cell' ? `${u.district}/${u.sector}/${u.cell}` : level === 'sector' ? `${u.district}/${u.sector}` : level === 'district' ? u.district : u.province);
+      const unit = (u: UserRow) =>
+        level === 'village'
+          ? `${u.district}/${u.sector}/${u.cell}/${u.village}`
+          : level === 'cell'
+            ? `${u.district}/${u.sector}/${u.cell}`
+            : level === 'sector'
+              ? `${u.district}/${u.sector}`
+              : level === 'district'
+                ? u.district
+                : u.province;
       const seen = new Set<string>();
       return rows.filter((u) => !seen.has(unit(u)) && !!seen.add(unit(u)));
     });
@@ -86,7 +96,10 @@ export class OfficesService {
     return (await this.chainFor(place, orm)).filter((o) => levelRank(o.level) > levelRank(level));
   }
 
-  /** Where a new report starts: the lowest office with a leader. */
+  /**
+   * Where a new report starts: the lowest office with a leader, the village where it has one, else the
+   * cell. With no leader at all it waits at the cell, the office residents know.
+   */
   async firstOffice(place: Place, orm?: Orm): Promise<{ level: AdminLevel; leader: UserRow | null }> {
     for (const office of await this.chainFor(place, orm)) if (office.leader) return { level: office.level, leader: office.leader };
     return { level: 'cell', leader: null };

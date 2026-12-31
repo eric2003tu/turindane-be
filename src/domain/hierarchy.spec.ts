@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bundledGeography } from '../seed/places.js';
 import { setGeography } from './catalog.js';
-import { areaMatcher } from './hierarchy.js';
+import { areaMatcher, sameUnit } from './hierarchy.js';
 import type { Place } from './types.js';
 
 setGeography(bundledGeography());
@@ -24,9 +24,28 @@ describe('areaMatcher', () => {
     }
   });
 
+  it('narrows to a village named with the word "village", inside its cell', () => {
+    const akintwari = { ...home, village: 'Akintwari' };
+    const karisimbi = { ...home, village: 'Karisimbi' };
+    for (const area of ['Akintwari village, Kibagabaga cell, Kimironko, Gasabo', 'Umudugudu wa Akintwari, Akagari ka Kibagabaga, Kimironko']) {
+      const inArea = areaMatcher(area);
+      expect([akintwari, karisimbi, { ...nextCell, village: 'Akintwari' }, otherSector].map(inArea), area).toEqual([true, false, false, false]);
+    }
+  });
+
   it('reads districts and the country', () => {
     expect(areaMatcher('Gasabo district')(otherSector)).toBe(true);
     expect(areaMatcher('Musanze district')(home)).toBe(false);
     expect(areaMatcher('Rwanda')(home)).toBe(true);
+  });
+});
+
+describe('sameUnit', () => {
+  it('tells villages of the same name in different cells apart', () => {
+    const a = { ...home, village: 'Akintwari' };
+    expect(sameUnit(a, { ...home, village: 'Akintwari' }, 'village')).toBe(true);
+    expect(sameUnit(a, { ...home, village: 'Karisimbi' }, 'village')).toBe(false);
+    expect(sameUnit(a, { ...nextCell, village: 'Akintwari' }, 'village')).toBe(false);
+    expect(sameUnit(a, { ...home, village: 'Karisimbi' }, 'cell')).toBe(true);
   });
 });

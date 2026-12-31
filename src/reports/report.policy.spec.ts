@@ -27,6 +27,8 @@ const report = (extra: Partial<ReportContext> = {}) =>
 const policy = new ReportPolicy();
 const author = person('u_author', 'resident');
 const neighbour = person('u_neighbour', 'resident');
+const villageLeader = person('u_village', 'leader', { leaderLevel: 'village' });
+const nextVillageLeader = person('u_village2', 'leader', { leaderLevel: 'village', village: 'Karisimbi' });
 const cellLeader = person('u_cell', 'leader', { leaderLevel: 'cell' });
 const sectorLeader = person('u_sector', 'leader', { leaderLevel: 'sector' });
 const farLeader = person('u_far', 'leader', { leaderLevel: 'sector', ...musanze });
@@ -67,6 +69,20 @@ describe('ReportPolicy', () => {
     expect(policy.setStatus(sectorLeader, report())).toBe(false);
     expect(policy.setStatus(sectorLeader, report({ level: 'sector' }))).toBe(true);
     expect(policy.setStatus(rib, report({ institutionId: 'inst_rib' }))).toBe(true);
+  });
+
+  it('lets a village leader handle a report from their village and pass it up to the cell', () => {
+    const fromVillage = report({ level: 'village' });
+    expect(policy.setStatus(villageLeader, fromVillage)).toBe(true);
+    expect(policy.escalate(villageLeader, fromVillage)).toBe(true);
+    expect(policy.setStatus(nextVillageLeader, fromVillage)).toBe(false);
+    expect(policy.view(nextVillageLeader, report({ level: 'village', hidden: true }))).toBe(false);
+    // The offices above see it and can take it over, but do not act on it while the village has it.
+    expect(policy.setStatus(cellLeader, fromVillage)).toBe(false);
+    expect(policy.takeOver(cellLeader, fromVillage)).toBe(true);
+    expect(policy.takeOver(sectorLeader, fromVillage)).toBe(true);
+    // Once the cell has it, the village no longer acts on it.
+    expect(policy.setStatus(villageLeader, report({ level: 'cell' }))).toBe(false);
   });
 
   it('keeps reporters from confirming or flagging their own report', () => {

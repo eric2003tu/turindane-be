@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'3fb9679a36778f84c8cfdc2e8e591b6b59b7b00c0df3e78bf4945f9474a88047'>;
+  StorageHashBase<'998ed5fd1f12559678426449d23c0728effbc86115b757b13ea4b4e0b455964c'>;
 export type ExecutionHash =
   ExecutionHashBase<'d05eb39bb0aea532a7e3b22e17be91d76446dd721f87608ce82e39bd711dba7d'>;
 export type ProfileHash =
@@ -367,8 +367,8 @@ type FieldTypeOverrides = {
       };
       readonly Message: {
         readonly followUpLevel: {
-          readonly output: 'cell' | 'sector' | 'district' | 'province' | 'country';
-          readonly input: 'cell' | 'sector' | 'district' | 'province' | 'country';
+          readonly output: 'village' | 'cell' | 'sector' | 'district' | 'province' | 'country';
+          readonly input: 'village' | 'cell' | 'sector' | 'district' | 'province' | 'country';
         };
       };
       readonly ModAction: {
@@ -435,8 +435,8 @@ type FieldTypeOverrides = {
             | 'other';
         };
         readonly level: {
-          readonly output: 'cell' | 'sector' | 'district' | 'province' | 'country';
-          readonly input: 'cell' | 'sector' | 'district' | 'province' | 'country';
+          readonly output: 'village' | 'cell' | 'sector' | 'district' | 'province' | 'country';
+          readonly input: 'village' | 'cell' | 'sector' | 'district' | 'province' | 'country';
         };
         readonly priority: {
           readonly output: 'low' | 'medium' | 'high' | 'critical';
@@ -517,8 +517,8 @@ type FieldTypeOverrides = {
       };
       readonly User: {
         readonly leaderLevel: {
-          readonly output: 'cell' | 'sector' | 'district' | 'province' | 'country';
-          readonly input: 'cell' | 'sector' | 'district' | 'province' | 'country';
+          readonly output: 'village' | 'cell' | 'sector' | 'district' | 'province' | 'country';
+          readonly input: 'village' | 'cell' | 'sector' | 'district' | 'province' | 'country';
         };
         readonly role: {
           readonly output: 'resident' | 'leader' | 'institution' | 'admin';
@@ -624,8 +624,8 @@ type ColumnTypeOverrides = {
     };
     readonly Message: {
       readonly followUpLevel: {
-        readonly output: 'cell' | 'sector' | 'district' | 'province' | 'country';
-        readonly input: 'cell' | 'sector' | 'district' | 'province' | 'country';
+        readonly output: 'village' | 'cell' | 'sector' | 'district' | 'province' | 'country';
+        readonly input: 'village' | 'cell' | 'sector' | 'district' | 'province' | 'country';
       };
     };
     readonly ModAction: {
@@ -692,8 +692,8 @@ type ColumnTypeOverrides = {
           | 'other';
       };
       readonly level: {
-        readonly output: 'cell' | 'sector' | 'district' | 'province' | 'country';
-        readonly input: 'cell' | 'sector' | 'district' | 'province' | 'country';
+        readonly output: 'village' | 'cell' | 'sector' | 'district' | 'province' | 'country';
+        readonly input: 'village' | 'cell' | 'sector' | 'district' | 'province' | 'country';
       };
       readonly priority: {
         readonly output: 'low' | 'medium' | 'high' | 'critical';
@@ -774,8 +774,8 @@ type ColumnTypeOverrides = {
     };
     readonly User: {
       readonly leaderLevel: {
-        readonly output: 'cell' | 'sector' | 'district' | 'province' | 'country';
-        readonly input: 'cell' | 'sector' | 'district' | 'province' | 'country';
+        readonly output: 'village' | 'cell' | 'sector' | 'district' | 'province' | 'country';
+        readonly input: 'village' | 'cell' | 'sector' | 'district' | 'province' | 'country';
       };
       readonly role: {
         readonly output: 'resident' | 'leader' | 'institution' | 'admin';
@@ -3940,7 +3940,14 @@ type ContractBase = Omit<
           readonly valueSet: {
             readonly AdminLevel: {
               readonly kind: 'valueSet';
-              readonly values: readonly ['cell', 'sector', 'district', 'province', 'country'];
+              readonly values: readonly [
+                'village',
+                'cell',
+                'sector',
+                'district',
+                'province',
+                'country',
+              ];
             };
             readonly AlertSeverity: {
               readonly kind: 'valueSet';
@@ -6370,6 +6377,7 @@ type ContractBase = Omit<
           readonly AdminLevel: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
+              { readonly name: 'village'; readonly value: 'village' },
               { readonly name: 'cell'; readonly value: 'cell' },
               { readonly name: 'sector'; readonly value: 'sector' },
               { readonly name: 'district'; readonly value: 'district' },
@@ -6511,6 +6519,7 @@ type ContractBase = Omit<
         };
         readonly enumMemberTypes?: {
           readonly AdminLevel: readonly [
+            { readonly name: 'village'; readonly value: 'village' },
             { readonly name: 'cell'; readonly value: 'cell' },
             { readonly name: 'sector'; readonly value: 'sector' },
             { readonly name: 'district'; readonly value: 'district' },

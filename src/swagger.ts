@@ -8,7 +8,7 @@ export function setupSwagger(app: INestApplication) {
     .setTitle('Turindane API')
     .setDescription(
       [
-        'Neighbourhood safety for Rwanda. Residents report problems; the cell office and the institution in charge of the problem handle them, and reports climb from the cell up to the national level. Nobody approves a report.',
+        'Neighbourhood safety for Rwanda. Residents report problems; the cell office and the institution in charge of the problem handle them, and reports climb from the village up to the national level. Nobody approves a report.',
         '',
         'Sign in with `POST /api/auth/sign-in`, then send the access token as `Authorization: Bearer <token>`. Refresh it with `POST /api/auth/refresh` before it expires.',
         '',

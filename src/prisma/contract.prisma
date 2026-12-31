@@ -21,9 +21,10 @@ enum UserStatus {
   suspended = "suspended"
 }
 
-/// Levels of local government a report climbs, from the cell office up to the national level.
+/// Levels of local government a report climbs, from the village up to the national level.
 enum AdminLevel {
   @@type("pg/text@1")
+  village  = "village"
   cell     = "cell"
   sector   = "sector"
   district = "district"
@@ -233,7 +234,7 @@ model Report {
   anonymous        Boolean
   occurredAt       DateTime
   views            Int          @default(0)
-  /// The level of local government handling the report now. Reports start at the cell.
+  /// The level of local government handling the report now. Reports start at the village, or the cell where the village has no leader.
   level            AdminLevel
   leaderId         String?
   leader           User?        @relation(fields: [leaderId], references: [id], onDelete: SetNull)

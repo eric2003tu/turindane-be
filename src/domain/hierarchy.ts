@@ -10,6 +10,8 @@ import type { AdminLevel, DemoState, Place, Report, User } from "./types.js"
 /** The unit a place belongs to at a level: a cell, sector or district name, a province id, or "rwanda". */
 export function unitAt(place: Place, level: AdminLevel): string {
   switch (level) {
+    case "village":
+      return place.village
     case "cell":
       return place.cell
     case "sector":
@@ -26,6 +28,8 @@ export function unitAt(place: Place, level: AdminLevel): string {
 /** True when both places are in the same unit at that level. Cell and sector names repeat across Rwanda, so parents are compared too. */
 export function sameUnit(a: Place, b: Place, level: AdminLevel): boolean {
   switch (level) {
+    case "village":
+      return a.district === b.district && a.sector === b.sector && a.cell === b.cell && a.village === b.village
     case "cell":
       return a.district === b.district && a.sector === b.sector && a.cell === b.cell
     case "sector":
@@ -53,6 +57,8 @@ export function officeName(t: Translate, code: string): string {
   const level = code.slice(0, at) as AdminLevel
   const unit = code.slice(at + 1)
   switch (level) {
+    case "village":
+      return t("{name} Village", { name: unit })
     case "cell":
       return t("{name} Cell", { name: unit })
     case "sector":
@@ -70,7 +76,13 @@ export function officeName(t: Translate, code: string): string {
 export const officeOf = (leader: User) => officeCode(leader.place, leader.leaderLevel ?? "cell")
 
 const unitKey = (place: Place, level: AdminLevel) =>
-  level === "cell" ? `${place.district}/${place.sector}/${place.cell}` : level === "sector" ? `${place.district}/${place.sector}` : unitAt(place, level)
+  level === "village"
+    ? `${place.district}/${place.sector}/${place.cell}/${place.village}`
+    : level === "cell"
+      ? `${place.district}/${place.sector}/${place.cell}`
+      : level === "sector"
+        ? `${place.district}/${place.sector}`
+        : unitAt(place, level)
 
 /** Leaders by the unit they lead, kept per list of users: there are thousands, and tables look one up for every row. */
 const leaderIndex = new WeakMap<User[], Map<string, User>>()
@@ -104,6 +116,8 @@ export const covers = (leader: User, place: Place) => !!leader.leaderLevel && sa
 /** A unit as an alert names its area: "Kimironko, Gasabo", "Gasabo district", "Northern Province" or "Rwanda". */
 export function alertArea(place: Place, level: AdminLevel): string {
   switch (level) {
+    case "village":
+      return `${place.village} village, ${place.cell} cell, ${place.sector}, ${place.district}`
     case "cell":
       return `${place.cell}, ${place.sector}, ${place.district}`
     case "sector":
@@ -120,6 +134,9 @@ export function alertArea(place: Place, level: AdminLevel): string {
 /** "Kibagabaga cell" or "Akagari ka Kibagabaga": the part of an area that names a cell. */
 const CELL_PART = /^(?:akagari\s+ka\s+(.+)|(.+?)\s+cell)$/i
 
+/** "Akintwari village" or "Umudugudu wa Akintwari": the part of an area that names a village. */
+const VILLAGE_PART = /^(?:umudugudu\s+wa\s+(.+)|(.+?)\s+village)$/i
+
 /**
  * Reads an alert's area as people write it ("Kibagabaga cell, Kimironko", "Kimironko, Gasabo", "Musanze
  * district", "City of Kigali", "Rwanda") and answers whether a place is in it. Sector names repeat, so a
@@ -128,10 +145,14 @@ const CELL_PART = /^(?:akagari\s+ka\s+(.+)|(.+?)\s+cell)$/i
 export function areaMatcher(area: string): (p: Place) => boolean {
   const plain = (s: string) => ` ${s.toLowerCase().replace(/[^\p{L}]+/gu, " ").trim()} `
   const parts = area.split(",").map((s) => s.trim())
-  const cellPart = parts.find((s) => CELL_PART.test(s))
-  const cellMatch = cellPart ? CELL_PART.exec(cellPart) : null
-  const cell = cellMatch ? plain(cellMatch[1] ?? cellMatch[2]) : undefined
-  const text = plain(parts.filter((s) => s !== cellPart).join(" "))
+  const named = (pattern: RegExp) => {
+    const part = parts.find((s) => pattern.test(s))
+    const found = part ? pattern.exec(part) : null
+    return { part, name: found ? plain(found[1] ?? found[2]) : undefined }
+  }
+  const cell = named(CELL_PART)
+  const village = named(VILLAGE_PART)
+  const text = plain(parts.filter((s) => s !== cell.part && s !== village.part).join(" "))
   const names = (name: string) => text.includes(plain(name))
   if (names("Rwanda")) return () => true
   const districts = DISTRICTS.filter(names)
@@ -140,7 +161,8 @@ export function areaMatcher(area: string): (p: Place) => boolean {
   if (provinces.length) return (p) => provinces.some((x) => x.districts.includes(p.district))
   const only = districts.length === 1 && plain(districts[0]) === text ? districts[0] : undefined
   const inSector = (p: Place) => p.district === only || (names(p.sector) && (districts.length === 0 || districts.includes(p.district)))
-  return cell ? (p) => plain(p.cell) === cell && inSector(p) : inSector
+  const inCell = cell.name ? (p: Place) => plain(p.cell) === cell.name && inSector(p) : inSector
+  return village.name ? (p) => plain(p.village) === village.name && inCell(p) : inCell
 }
 
 /** Every report in a leader's area, whatever level is handling it. */
@@ -152,15 +174,14 @@ export const handledBy = (leader: User) => (r: Report) => r.level === leader.lea
 /** Open reports waiting on a leader: nobody has started work, and no institution has them. */
 export const awaitingLeader = (r: Report) => r.status === "received" && !r.institutionId
 
-/** The level one step below a leader, which their dashboard breaks the area down by. */
-export function childLevel(level: AdminLevel): AdminLevel | "village" {
-  return level === "cell" ? "village" : LEVELS[levelRank(level) - 1]
+/** The level one step below a leader, which their dashboard breaks the area down by. A village has nothing below it: its own. */
+export function childLevel(level: AdminLevel): AdminLevel {
+  return LEVELS[Math.max(levelRank(level) - 1, 0)]
 }
 
 /** The unit a report falls in one level below the leader: a village, cell, sector, district or province. */
 export function childUnit(level: AdminLevel, place: Place): string {
-  const below = childLevel(level)
-  return below === "village" ? place.village : unitAt(place, below)
+  return unitAt(place, childLevel(level))
 }
 
 /** Follow-up requests on a report, newest batch first, each with the offices asked. */

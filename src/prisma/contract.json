@@ -125,6 +125,10 @@
             "codecId": "pg/text@1",
             "members": [
               {
+                "name": "village",
+                "value": "village"
+              },
+              {
                 "name": "cell",
                 "value": "cell"
               },
@@ -5240,8 +5244,8 @@
             "Message": {
               "checks": [
                 {
-                  "expression": "\"followUpLevel\" IN ('cell', 'sector', 'district', 'province', 'country')",
-                  "name": "Message_followUpLevel_check_820c3027",
+                  "expression": "\"followUpLevel\" IN ('village', 'cell', 'sector', 'district', 'province', 'country')",
+                  "name": "Message_followUpLevel_check_416bbe7a",
                   "prefix": "Message_followUpLevel_check"
                 },
                 {
@@ -6084,8 +6088,8 @@
                   "prefix": "Report_category_check"
                 },
                 {
-                  "expression": "\"level\" IN ('cell', 'sector', 'district', 'province', 'country')",
-                  "name": "Report_level_check_33f26dc4",
+                  "expression": "\"level\" IN ('village', 'cell', 'sector', 'district', 'province', 'country')",
+                  "name": "Report_level_check_68b9e8ac",
                   "prefix": "Report_level_check"
                 },
                 {
@@ -7474,8 +7478,8 @@
             "User": {
               "checks": [
                 {
-                  "expression": "\"leaderLevel\" IN ('cell', 'sector', 'district', 'province', 'country')",
-                  "name": "User_leaderLevel_check_4fc10f58",
+                  "expression": "\"leaderLevel\" IN ('village', 'cell', 'sector', 'district', 'province', 'country')",
+                  "name": "User_leaderLevel_check_ff2a5315",
                   "prefix": "User_leaderLevel_check"
                 },
                 {
@@ -7795,6 +7799,7 @@
             "AdminLevel": {
               "kind": "valueSet",
               "values": [
+                "village",
                 "cell",
                 "sector",
                 "district",
@@ -7939,7 +7944,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "3fb9679a36778f84c8cfdc2e8e591b6b59b7b00c0df3e78bf4945f9474a88047"
+    "storageHash": "998ed5fd1f12559678426449d23c0728effbc86115b757b13ea4b4e0b455964c"
   },
   "execution": {
     "executionHash": "d05eb39bb0aea532a7e3b22e17be91d76446dd721f87608ce82e39bd711dba7d",

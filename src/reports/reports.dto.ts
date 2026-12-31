@@ -477,7 +477,7 @@ export class AssignDto {
 }
 
 export class UpdateRequestDto {
-  @ApiProperty({ enum: LEVELS.filter((l) => l !== 'country'), isArray: true, description: 'The offices to ask, from the cell up to the province' })
+  @ApiProperty({ enum: LEVELS.filter((l) => l !== 'country'), isArray: true, description: 'The offices to ask, from the village up to the province' })
   @IsArray()
   @ArrayMinSize(1)
   @ArrayUnique()

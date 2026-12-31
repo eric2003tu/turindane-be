@@ -59,7 +59,7 @@ export const UMUGANDA_CATEGORIES: CategoryId[] = ["road", "water", "vandalism", 
 /* ── Language ──────────────────────────────────────────────── */
 
 /** The Kinyarwanda name of each level of local government, shown beside the translated one. */
-export const LEVEL_RW: Record<AdminLevel | "village", string> = {
+export const LEVEL_RW: Record<AdminLevel, string> = {
   village: "Umudugudu",
   cell: "Akagari",
   sector: "Umurenge",

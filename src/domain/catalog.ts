@@ -76,6 +76,7 @@ export const SEVERITY_LABEL: Record<AlertSeverity, string> = {
 export const ROLE_MAP = Object.fromEntries(ROLES.map((r) => [r.id, r])) as Record<Role, (typeof ROLES)[number]>
 
 export const LEADER_LEVEL_LABEL: Record<LeaderLevel, string> = {
+  village: m("Village leader"),
   cell: m("Cell leader"),
   sector: m("Sector leader"),
   district: m("District leader"),
@@ -86,9 +87,10 @@ export const LEADER_LEVEL_LABEL: Record<LeaderLevel, string> = {
 /* ── Levels of local government ─────────────────────────────── */
 
 /** From the office closest to residents up to the national level. */
-export const LEVELS: AdminLevel[] = ["cell", "sector", "district", "province", "country"]
+export const LEVELS: AdminLevel[] = ["village", "cell", "sector", "district", "province", "country"]
 
 export const LEVEL_LABEL: Record<AdminLevel, string> = {
+  village: m("Village"),
   cell: m("Cell"),
   sector: m("Sector"),
   district: m("District"),

@@ -22,8 +22,8 @@ export type CategoryId =
   | "noise"
   | "other"
 
-/** Levels of local government a report climbs, from the cell office up to the national level. */
-export type AdminLevel = "cell" | "sector" | "district" | "province" | "country"
+/** Levels of local government a report climbs, from the village up to the national level. */
+export type AdminLevel = "village" | "cell" | "sector" | "district" | "province" | "country"
 
 /** A community leader leads one administrative unit at one of these levels. */
 export type LeaderLevel = AdminLevel
@@ -117,7 +117,7 @@ export interface Report {
   upvotes: string[]
   followers: string[]
   views: number
-  /** The level of local government handling the report now. Reports start at the cell. */
+  /** The level of local government handling the report now. Reports start at the village, or the cell where the village has no leader. */
   level: AdminLevel
   /** The leader of that level for the report's area. */
   leaderId?: string

@@ -64,7 +64,7 @@ const defined = <T>(v: T | undefined): v is T => v !== undefined;
 const hours = (r: Timed, at: Date | null) => hoursBetween(r.createdAt, at);
 
 /** A key that names one unit at a level. Cell and sector names repeat across Rwanda, so parents are part of it. */
-function areaKey(p: Pick<Place, 'district' | 'sector' | 'cell'>, level: AdminLevel): string {
+function areaKey(p: Pick<Place, 'district' | 'sector' | 'cell' | 'village'>, level: AdminLevel): string {
   switch (level) {
     case 'country':
       return 'country';
@@ -76,6 +76,8 @@ function areaKey(p: Pick<Place, 'district' | 'sector' | 'cell'>, level: AdminLev
       return `sector:${p.district}/${p.sector}`;
     case 'cell':
       return `cell:${p.district}/${p.sector}/${p.cell}`;
+    case 'village':
+      return `village:${p.district}/${p.sector}/${p.cell}/${p.village}`;
   }
 }
 
@@ -189,7 +191,7 @@ export class AnalyticsService {
     // Index the reports once by every unit, so each person's area is a lookup.
     const byArea = new Map<string, Fact[]>();
     for (const r of facts)
-      for (const level of ['cell', 'sector', 'district', 'province'] as const) {
+      for (const level of ['village', 'cell', 'sector', 'district', 'province'] as const) {
         const key = areaKey(r, level);
         const list = byArea.get(key);
         if (list) list.push(r);

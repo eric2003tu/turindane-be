@@ -1,6 +1,6 @@
 // Ported from the frontend (neighborhood-fe/src/lib/demo-data.ts). Keep the two in step.
 import { m, msg, sample, type Text } from "../domain/text.js"
-import { CATEGORIES, cellsOf, DISTRICTS, GEOGRAPHY, levelRank, LEVELS, PROVINCE_MAP, PROVINCES, ROLE_MAP, sectorOf, villagesOf } from "../domain/catalog.js"
+import { CATEGORIES, cellsOf, DISTRICTS, GEOGRAPHY, LEVELS, PROVINCE_MAP, PROVINCES, ROLE_MAP, sectorOf, villagesOf } from "../domain/catalog.js"
 import { chainFor, leaderOf, officeCode, sameUnit } from "../domain/hierarchy.js"
 import type {
   AdminLevel,
@@ -132,6 +132,11 @@ function buildUsers(): User[] {
       title: sample("Platform Administrator"),
     }),
     // Leaders above and below Jean Bosco, so each level has a demo account whose area holds his.
+    u("u_felicien", "Félicien Bizimana", "leader", place("Kimironko", "Kibagabaga", "Akintwari"), 300, {
+      email: "felicien@demo.rw",
+      leaderLevel: "village",
+      title: msg("Leader in {office}", { office: "village:Akintwari" }),
+    }),
     u("u_pacifique", "Pacifique Nsengimana", "leader", place("Kimironko", "Kibagabaga", "Karisimbi"), 350, {
       leaderLevel: "cell",
       title: msg("Executive Secretary, {office}", { office: "cell:Kibagabaga" }),
@@ -347,6 +352,7 @@ export const DEMO_SAFETY_ADMIN = "u_grace"
 
 /** A demo leader at every level. Their areas nest: Kibagabaga cell is in Kimironko sector, in Gasabo, in Kigali. */
 export const DEMO_LEADERS: Record<AdminLevel, string> = {
+  village: "u_felicien",
   cell: "u_pacifique",
   sector: "u_bosco",
   district: "u_christine",
@@ -503,7 +509,7 @@ const INSTITUTIONS: Institution[] = [
 
 /* ── Reports ────────────────────────────────────────────────── */
 
-/** The office a new report starts at: its cell, or the first office above it with a leader on the platform. */
+/** The office a new report starts at: the lowest one with a leader on the platform, the village where it has one. */
 export function firstOffice(users: User[], p: Place): { level: AdminLevel; leader?: User } {
   for (const level of LEVELS) {
     const leader = leaderOf(users, p, level)
@@ -570,8 +576,9 @@ const FIRST_LOOK = 14
 
 function buildTimeline(seed: ReportSeed, users: User[], p: Place, institutionId: string | undefined): TimelineEvent[] {
   const at = (fraction: number) => ago(stepAgo(seed, fraction))
-  const chain = chainFor(users, p)
-  const rank = levelRank(seed.level ?? "cell")
+  // A village with no leader on the platform is not part of the way up: its reports start at the cell.
+  const chain = chainFor(users, p).filter((o) => o.level !== "village" || o.leader)
+  const rank = Math.max(chain.findIndex((o) => o.level === (seed.level ?? "cell")), 0)
   const cellLeader = chain[0].leader?.id ?? "u_bosco"
   const leader = chain[rank].leader?.id ?? cellLeader
   const events: TimelineEvent[] = [
@@ -583,7 +590,7 @@ function buildTimeline(seed: ReportSeed, users: User[], p: Place, institutionId:
       id: `${seed.id}_e1`,
       kind: "status",
       label: seed.closedBy ? msg("Taken off the public list") : msg("Closed without action"),
-      byId: seed.closedBy ?? cellLeader,
+      byId: seed.closedBy ?? leader,
       at: at(0.3),
       note: seed.closedWhy,
     })
@@ -1542,6 +1549,7 @@ const resolvedRecently = (s: ReportSeed) => s.status === "resolved" && stepAgo(s
 
 /** Report types for the reports added to each office, chosen so an institution can ask that office about them. */
 const OFFICE_TYPES: Record<AdminLevel, CategoryId[]> = {
+  village: ["noise", "lighting", "other"],
   cell: ["lighting", "other", "noise"],
   sector: ["road", "lighting", "water"],
   district: ["water", "road", "lighting"],
@@ -1685,7 +1693,7 @@ function coverageMessages(users: User[], reports: Report[], base: Message[]): Me
   }
   for (const level of LEVELS) {
     const leaderId = DEMO_LEADERS[level]
-    const partner = level === "cell" || level === "sector" ? "u_innocent" : "u_diane"
+    const partner = level === "village" || level === "cell" || level === "sector" ? "u_innocent" : "u_diane"
     converse(leaderId, leaderId, partner, COVER.toLeader, COVER.leaderReply, COVER.fromLeader, `institution:${level === "district" || level === "province" ? "inst_wasac" : "inst_reg"}`)
   }
   converse(DEMO_ACCOUNTS.admin, DEMO_ACCOUNTS.admin, DEMO_LEADERS.district, COVER.fromLeader, COVER.adminReply, COVER.toLeader, DEMO_LEADERS.province)
