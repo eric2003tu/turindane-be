@@ -46,6 +46,11 @@ export const envSchema = z
     JWT_SECRET: z.string().min(32).optional(),
     ACCESS_TOKEN_TTL: z.string().default('15m'),
     REFRESH_TOKEN_TTL: z.string().default('30d'),
+    /**
+     * The OAuth client ID of the Google Cloud project behind "Continue with Google". The frontend's
+     * NEXT_PUBLIC_GOOGLE_CLIENT_ID must be the same. Unset: sign-in with Google is off.
+     */
+    GOOGLE_CLIENT_ID: z.string().trim().min(1).optional(),
     /** Origins allowed to call the API from a browser, comma-separated. */
     CORS_ORIGINS: list.default(['http://localhost:3000']),
     /** Lets administrators reload the sample data from the API. Off unless set. */

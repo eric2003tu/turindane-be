@@ -9,15 +9,28 @@ import {
   ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNoContentResponse,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiServiceUnavailableResponse,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { AuditEntryDto, AuditQueryDto } from '../audit/audit.dto.js';
 import { AuditService } from '../audit/audit.service.js';
 import { ChangePasswordDto, UpdatePreferencesDto, UpdateProfileDto, UserDto } from '../users/users.dto.js';
-import { ForgotPasswordDto, ForgotPasswordResultDto, RefreshDto, ResetPasswordDto, SessionDto, SignInDto, SignUpDto, TokensDto } from './auth.dto.js';
+import {
+  ForgotPasswordDto,
+  ForgotPasswordResultDto,
+  GoogleSignInDto,
+  GoogleSignUpDto,
+  RefreshDto,
+  ResetPasswordDto,
+  SessionDto,
+  SignInDto,
+  SignUpDto,
+  TokensDto,
+} from './auth.dto.js';
 import { AuthService } from './auth.service.js';
 import type { AuthUser } from './auth.types.js';
 import { ProfileService } from './profile.service.js';
@@ -51,6 +64,35 @@ export class AuthController {
   @ApiForbiddenResponse({ description: 'The account is suspended' })
   signIn(@Body() body: SignInDto) {
     return this.auth.signIn(body);
+  }
+
+  @Post('google')
+  @Public()
+  @HttpCode(200)
+  @Throttle(STRICT)
+  @ApiOperation({
+    summary: 'Signs in with Google',
+    description: 'Takes the ID token Google Identity Services gives the page. A 404 means no account uses its email yet: join at POST /auth/google/sign-up.',
+  })
+  @ApiOkResponse({ type: SessionDto })
+  @ApiUnauthorizedResponse({ description: 'Google did not sign the token for this app, it expired, or its email is not verified' })
+  @ApiForbiddenResponse({ description: 'The account is suspended' })
+  @ApiNotFoundResponse({ description: 'No account uses the Google email yet' })
+  @ApiServiceUnavailableResponse({ description: 'GOOGLE_CLIENT_ID is not set' })
+  google(@Body() body: GoogleSignInDto) {
+    return this.auth.signInWithGoogle(body.credential);
+  }
+
+  @Post('google/sign-up')
+  @Public()
+  @Throttle(STRICT)
+  @ApiOperation({ summary: 'Creates a resident account with a Google account and signs in' })
+  @ApiCreatedResponse({ type: SessionDto })
+  @ApiUnauthorizedResponse({ description: 'Google did not sign the token for this app, it expired, or its email is not verified' })
+  @ApiConflictResponse({ description: 'An account already uses the Google email: sign in at POST /auth/google' })
+  @ApiServiceUnavailableResponse({ description: 'GOOGLE_CLIENT_ID is not set' })
+  googleSignUp(@Body() body: GoogleSignUpDto) {
+    return this.auth.signUpWithGoogle(body);
   }
 
   @NoSystemLog()

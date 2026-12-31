@@ -3,6 +3,7 @@ import { AuditModule } from '../audit/audit.module.js';
 import { UsersModule } from '../users/users.module.js';
 import { AuthController, MeController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
+import { GoogleIdentity } from './google-identity.js';
 import { JwtAuth } from './jwt-auth.provider.js';
 import { ProfileService } from './profile.service.js';
 import { PostgresRefreshTokenStore } from './refresh-token.store.js';
@@ -12,6 +13,6 @@ import { RolePolicy } from './role.policy.js';
 @Module({
   imports: [UsersModule, AuditModule],
   controllers: [AuthController, MeController],
-  providers: [AuthService, ProfileService, JwtAuth, PostgresRefreshTokenStore, RolePolicy],
+  providers: [AuthService, GoogleIdentity, ProfileService, JwtAuth, PostgresRefreshTokenStore, RolePolicy],
 })
 export class AuthModule {}

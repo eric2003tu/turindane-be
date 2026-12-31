@@ -1,9 +1,9 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PasswordHasher, TokenService } from '@nestjs/authentication';
 import { createHash, randomBytes } from 'node:crypto';
 import { AuditService } from '../audit/audit.service.js';
-import { located } from '../common/place.dto.js';
+import { located, type PlaceDto } from '../common/place.dto.js';
 import type { Env } from '../config/env.js';
 import { msg } from '../domain/text.js';
 import { Database } from '../database/database.service.js';
@@ -11,8 +11,9 @@ import type { UserDto } from '../users/users.dto.js';
 import { toUserDto } from '../users/users.mapper.js';
 import { accountChanges } from '../users/user-changes.js';
 import { UsersRepository, type UserRow } from '../users/users.repository.js';
-import type { ForgotPasswordResultDto, SessionDto, SignInDto, SignUpDto, TokensDto } from './auth.dto.js';
+import type { ForgotPasswordResultDto, GoogleSignUpDto, SessionDto, SignInDto, SignUpDto, TokensDto } from './auth.dto.js';
 import type { AuthUser } from './auth.types.js';
+import { GoogleIdentity } from './google-identity.js';
 
 const RESET_TTL_MS = 30 * 60_000;
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
@@ -28,31 +29,14 @@ export class AuthService {
     private readonly tokens: TokenService,
     private readonly audit: AuditService,
     private readonly config: ConfigService<Env, true>,
+    private readonly google: GoogleIdentity,
   ) {}
 
   /** Anyone can join as a resident. Leaders, institution staff and administrators are added by administrators. */
   async signUp(input: SignUpDto): Promise<SessionDto> {
     const email = input.email.trim().toLowerCase();
     if (await this.users.findByEmail(email)) throw new ConflictException('An account already uses this email');
-    const passwordHash = await this.hasher.hash(input.password);
-    const user = await this.db.transaction(async (tx) => {
-      const row = await this.users.create(
-        { name: input.name.trim(), email, phone: input.phone.trim(), passwordHash, role: 'resident', status: 'active', ...located(input.place) },
-        tx.orm.public,
-      );
-      await this.audit.record(
-        {
-          actorId: row.id,
-          area: 'auth',
-          action: msg('Created an account'),
-          target: row.name,
-          detail: msg('{sector}, {district}', { sector: row.sector, district: row.district }),
-          changes: await accountChanges(tx.orm.public, null, row),
-        },
-        tx.orm.public,
-      );
-      return row;
-    });
+    const user = await this.createResident({ name: input.name, email, phone: input.phone, place: input.place }, await this.hasher.hash(input.password));
     return this.session(user, 'password');
   }
 
@@ -64,6 +48,32 @@ export class AuthService {
     if (found.status === 'suspended') throw new ForbiddenException('This account is suspended. Contact an administrator.');
     await this.audit.record({ actorId: found.id, area: 'auth', action: msg('Signed in'), target: found.email, detail: msg('Email and password') });
     return this.session(found, 'password');
+  }
+
+  /**
+   * Signs in the account that uses the email of the Google account the person picked. With no such account
+   * the answer is a 404, and the page asks for the rest of what joining needs. Saying so tells nobody
+   * anything: the token proves the caller holds that email.
+   */
+  async signInWithGoogle(credential: string): Promise<SessionDto> {
+    const google = await this.google.verify(credential);
+    const found = await this.users.findByEmail(google.email);
+    if (!found) throw new NotFoundException('No account uses this Google email yet');
+    if (found.status === 'suspended') throw new ForbiddenException('This account is suspended. Contact an administrator.');
+    await this.audit.record({ actorId: found.id, area: 'auth', action: msg('Signed in'), target: found.email, detail: msg('With Google') });
+    return this.session(found, 'google');
+  }
+
+  /**
+   * Joins as a resident with a Google account: its verified email, with the name, phone and place the
+   * person gave. The account gets no usable password; "Forgot password" sets one if they want it.
+   */
+  async signUpWithGoogle(input: GoogleSignUpDto): Promise<SessionDto> {
+    const google = await this.google.verify(input.credential);
+    if (await this.users.findByEmail(google.email)) throw new ConflictException('An account already uses this email');
+    const unusable = await this.hasher.hash(randomBytes(32).toString('base64url'));
+    const user = await this.createResident({ name: input.name, email: google.email, phone: input.phone, place: input.place }, unusable);
+    return this.session(user, 'google');
   }
 
   async refresh(refreshToken: string): Promise<TokensDto> {
@@ -126,7 +136,29 @@ export class AuthService {
     return { ...pair, tokenType: 'Bearer' };
   }
 
-  private async session(user: UserRow, method: 'password'): Promise<SessionDto> {
+  /** A new resident account, recorded in the system logs with what it was created with. */
+  private createResident(input: { name: string; email: string; phone: string; place: PlaceDto }, passwordHash: string): Promise<UserRow> {
+    return this.db.transaction(async (tx) => {
+      const row = await this.users.create(
+        { name: input.name.trim(), email: input.email, phone: input.phone.trim(), passwordHash, role: 'resident', status: 'active', ...located(input.place) },
+        tx.orm.public,
+      );
+      await this.audit.record(
+        {
+          actorId: row.id,
+          area: 'auth',
+          action: msg('Created an account'),
+          target: row.name,
+          detail: msg('{sector}, {district}', { sector: row.sector, district: row.district }),
+          changes: await accountChanges(tx.orm.public, null, row),
+        },
+        tx.orm.public,
+      );
+      return row;
+    });
+  }
+
+  private async session(user: UserRow, method: 'password' | 'google'): Promise<SessionDto> {
     const pair = await this.tokens.issue(user.id, { method });
     const dto: UserDto = toUserDto(user);
     return { ...pair, tokenType: 'Bearer', user: dto };

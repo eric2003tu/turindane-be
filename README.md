@@ -70,11 +70,11 @@ The reporter can edit or withdraw the report until someone else acts on it. Anon
 
 ## The API
 
-127 operations, all described in Swagger. Every route needs a signed-in user unless marked public. Long lists are paged on the server (`page`, `pageSize`, `sort`, search with `q`), and each list page has a `figures` route for the numbers above it.
+129 operations, all described in Swagger. Every route needs a signed-in user unless marked public. Long lists are paged on the server (`page`, `pageSize`, `sort`, search with `q`), and each list page has a `figures` route for the numbers above it.
 
 | Area | Routes | Who |
 | --- | --- | --- |
-| Sign-in and accounts | `/auth/*`, `/me`, `/me/activity`, `/me/history`, `/me/counts` | Anyone; sign-up creates residents |
+| Sign-in and accounts | `/auth/*`, `/me`, `/me/activity`, `/me/history`, `/me/counts` | Anyone, with a password or with Google; sign-up creates residents |
 | Reports | `/reports`, `/reports/:id/*` | Lists are scoped: `mine`, `following`, `area`, `handling`, `institution`, `assigned`, `flagged`, `all` |
 | Report figures | `/reports/summary`, `/reports/status-counts`, `/reports/breakdown`, `/reports/follow-up-status`, `/reports/following` | Counts for list pages and dashboards, in the viewer's scope |
 | Landing page | `/reports/showcase`, `/reports/activity`, `/reports/map`, `/analytics/public` | Public |
@@ -91,6 +91,8 @@ The reporter can edit or withdraw the report until someone else acts on it. Anon
 | Translations | `/translations` | Text people write, translated with [MyMemory](https://mymemory.translated.net) and kept in the database |
 | Administration | `/users`, `/users/figures`, `/settings`, `/audit`, `/moderation/*`, `/photos`, `/admin/demo/reset` | Administrators |
 | Photos | `/media` | Uploads up to 5 MB, JPEG, PNG, WebP or GIF, checked by their content |
+
+Sign-in with Google is on when `GOOGLE_CLIENT_ID` is set, to the OAuth client ID of a Google Cloud project (the frontend sets the same ID). The page sends the ID token Google gives it to `POST /auth/google`, which checks it against Google's keys and signs in the account with its verified email. With no such account it answers `404`, and `POST /auth/google/sign-up` creates a resident with the same token and the person's name, phone and place. Those accounts have no usable password until their owner sets one with "Forgot password".
 
 Translation is on by default (`TRANSLATION_ENABLED`). MyMemory allows more text a day when `MYMEMORY_EMAIL` is set, or with a `MYMEMORY_KEY`. Each text is translated once per language, then served from the database.
 
