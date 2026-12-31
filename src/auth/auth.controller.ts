@@ -125,7 +125,8 @@ export class AuthController {
   @Throttle(STRICT)
   @ApiOperation({
     summary: 'Starts a password reset: emails a link to the address, if an account uses it',
-    description: 'The answer is the same, and as quick, for every address. The link is never in it.',
+    description:
+      'The answer is the same, and as quick, for every address. The link is never in it. Each address can be sent RESET_LINKS_PER_HOUR links an hour (5 by default), account or not; past that the answer is a 429 whose availableAt says when the next can be asked for.',
   })
   @ApiOkResponse({ type: ForgotPasswordResultDto })
   forgotPassword(@Body() body: ForgotPasswordDto) {

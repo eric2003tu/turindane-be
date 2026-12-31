@@ -1,8 +1,9 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, HttpException, HttpStatus, Injectable, Logger, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PasswordHasher, TokenService } from '@nestjs/authentication';
 import { createHash, randomBytes } from 'node:crypto';
 import { AuditService } from '../audit/audit.service.js';
+import { CacheService } from '../cache/cache.service.js';
 import { located, type PlaceDto } from '../common/place.dto.js';
 import type { Env } from '../config/env.js';
 import { msg } from '../domain/text.js';
@@ -35,6 +36,7 @@ export class AuthService {
     private readonly config: ConfigService<Env, true>,
     private readonly google: GoogleIdentity,
     private readonly mail: MailService,
+    private readonly cache: CacheService,
   ) {}
 
   /** Anyone can join as a resident. Leaders, institution staff and administrators are added by administrators. */
@@ -96,27 +98,47 @@ export class AuthService {
    * quick, whether or not an account uses the address. The link goes only to that address, by email:
    * never in the answer.
    */
-  forgotPassword(email: string, language: Language = 'en'): ForgotPasswordResultDto {
+  async forgotPassword(email: string, language: Language = 'en'): Promise<ForgotPasswordResultDto> {
+    const { linksLeft, availableAt } = await this.takeResetLink(email);
     void this.sendResetLink(email, language).catch((error: unknown) =>
       this.logger.error('A password reset could not be started', { error: (error as Error).message }),
     );
-    return { message: 'If an account uses this email, a link to choose a new password is on its way.' };
+    return {
+      message: 'If an account uses this email, a link to choose a new password is on its way.',
+      linksLeft,
+      availableAt: availableAt?.toISOString() ?? null,
+    };
+  }
+
+  /**
+   * Counts the links asked for one address in the last hour, so nobody can fill someone's inbox with
+   * them. The count is per address typed, account or not: every address gets the same answers, so the
+   * limit tells nobody whether an account uses it. Past the limit, a 429 says when the next link can be
+   * asked for.
+   */
+  private async takeResetLink(email: string): Promise<{ linksLeft: number | null; availableAt?: Date }> {
+    const perHour = this.config.get('RESET_LINKS_PER_HOUR', { infer: true });
+    if (perHour === 0) return { linksLeft: null };
+    const key = `reset-links:${sha256(email.trim().toLowerCase())}`;
+    const now = Date.now();
+    const asked = ((await this.cache.get<number[]>(key)) ?? []).filter((at) => at > now - HOUR_MS);
+    if (asked.length >= perHour) {
+      const availableAt = new Date(asked[0]! + HOUR_MS).toISOString();
+      throw new HttpException(
+        { statusCode: 429, message: 'This address was sent the most reset links allowed in an hour', error: 'Too Many Requests', availableAt },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+    asked.push(now);
+    await this.cache.set(key, asked, HOUR_MS);
+    const linksLeft = perHour - asked.length;
+    return { linksLeft, availableAt: linksLeft === 0 ? new Date(asked[0]! + HOUR_MS) : undefined };
   }
 
   private async sendResetLink(email: string, language: Language): Promise<void> {
     const user = await this.users.findByEmail(email);
     if (!user || user.status === 'suspended') return;
     const now = new Date();
-    const perHour = this.config.get('RESET_LINKS_PER_HOUR', { infer: true });
-    if (perHour > 0) {
-      const recent = await this.db.orm.PasswordReset.where({ userId: user.id })
-        .where((r) => r.createdAt.gt(new Date(now.getTime() - HOUR_MS)))
-        .aggregate((a) => ({ count: a.count() }));
-      if (Number(recent.count) >= perHour) {
-        this.logger.warn('No reset link sent: this account was sent the most allowed in an hour (RESET_LINKS_PER_HOUR)', { userId: user.id });
-        return;
-      }
-    }
     const token = randomBytes(32).toString('base64url');
     await this.db.transaction(async (tx) => {
       // Only the newest link works: the ones sent before stop working.

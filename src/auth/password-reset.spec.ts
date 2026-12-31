@@ -1,18 +1,18 @@
+import { HttpException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { AuthService } from './auth.service.js';
 import { resetMail } from '../mail/messages.js';
 
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
-const ANSWER = { message: 'If an account uses this email, a link to choose a new password is on its way.' };
+const MESSAGE = 'If an account uses this email, a link to choose a new password is on its way.';
 
-/** An AuthService whose database, mail and settings are stand-ins that record what they were asked. */
-function setup({ account = true, sentThisHour = 0, perHour = 3 } = {}) {
+/** An AuthService whose database, cache, mail and settings are stand-ins that record what they were asked. */
+function setup({ account = true, perHour = 3 } = {}) {
   const created: { id: string; userId: string }[] = [];
   const cancelled: unknown[] = [];
   const resets = () => {
     const q = {
       where: () => q,
-      aggregate: () => Promise.resolve({ count: sentThisHour }),
       updateAll: (patch: unknown) => Promise.resolve(void cancelled.push(patch)),
       create: (row: { id: string; userId: string }) => Promise.resolve(void created.push(row)),
     };
@@ -24,17 +24,26 @@ function setup({ account = true, sentThisHour = 0, perHour = 3 } = {}) {
   const settings: Record<string, unknown> = { APP_URL: 'https://turindane.example', RESET_LINKS_IN_CONSOLE: false, RESET_LINKS_PER_HOUR: perHour };
   const config = { get: (key: string) => settings[key] };
   const mail = { configured: true, send: vi.fn(() => Promise.resolve(true)) };
-  const auth = new AuthService(db as never, users as never, {} as never, {} as never, audit as never, config as never, {} as never, mail as never);
+  const stored = new Map<string, unknown>();
+  const cache = { get: (key: string) => Promise.resolve(stored.get(key)), set: (key: string, value: unknown) => Promise.resolve(void stored.set(key, value)) };
+  const auth = new AuthService(db as never, users as never, {} as never, {} as never, audit as never, config as never, {} as never, mail as never, cache as never);
   return { auth, users, mail, created, cancelled };
 }
 
 /** The background work forgotPassword starts. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
 
+/** What a refused request says, or nothing if it was not refused. */
+const refusal = (promise: Promise<unknown>) =>
+  promise.then(
+    () => undefined,
+    (error: unknown) => (error instanceof HttpException ? { status: error.getStatus(), body: error.getResponse() } : error),
+  );
+
 describe('forgot password', () => {
   it('never puts the link in the answer, and emails it to the address alone', async () => {
     const { auth, mail, created } = setup();
-    expect(auth.forgotPassword('Aline@Example.rw', 'rw')).toEqual(ANSWER);
+    expect(await auth.forgotPassword('Aline@Example.rw', 'rw')).toEqual({ message: MESSAGE, linksLeft: 2, availableAt: null });
     await settle();
 
     expect(mail.send).toHaveBeenCalledTimes(1);
@@ -49,7 +58,7 @@ describe('forgot password', () => {
 
   it('gives the same answer for an address with no account, and sends nothing', async () => {
     const { auth, mail, created } = setup({ account: false });
-    expect(auth.forgotPassword('nobody@example.rw')).toEqual(ANSWER);
+    expect(await auth.forgotPassword('nobody@example.rw')).toEqual({ message: MESSAGE, linksLeft: 2, availableAt: null });
     await settle();
     expect(mail.send).not.toHaveBeenCalled();
     expect(created).toEqual([]);
@@ -57,25 +66,42 @@ describe('forgot password', () => {
 
   it('cancels the links sent before, so only the newest works', async () => {
     const { auth, cancelled } = setup();
-    auth.forgotPassword('aline@example.rw');
+    await auth.forgotPassword('aline@example.rw');
     await settle();
     expect(cancelled).toEqual([{ usedAt: expect.any(Date) }]);
   });
 
-  it('sends at most three links an hour to one account', async () => {
-    const { auth, mail, created } = setup({ sentThisHour: 3 });
-    expect(auth.forgotPassword('aline@example.rw')).toEqual(ANSWER);
+  it('allows three links an hour per address, then says when the next one can be asked for', async () => {
+    const { auth, mail } = setup();
+    expect((await auth.forgotPassword('aline@example.rw')).linksLeft).toBe(2);
+    expect((await auth.forgotPassword('ALINE@example.rw ')).linksLeft).toBe(1);
+    const last = await auth.forgotPassword('aline@example.rw');
+    expect(last.linksLeft).toBe(0);
+    expect(Date.parse(last.availableAt!)).toBeGreaterThan(Date.now() + 59 * 60_000);
+
+    const refused = await refusal(auth.forgotPassword('aline@example.rw'));
+    expect(refused).toEqual({ status: 429, body: expect.objectContaining({ availableAt: last.availableAt }) });
     await settle();
-    expect(mail.send).not.toHaveBeenCalled();
-    expect(created).toEqual([]);
+    expect(mail.send).toHaveBeenCalledTimes(3);
   });
 
-  it('sends every link when RESET_LINKS_PER_HOUR is 0', async () => {
-    const { auth, mail, created } = setup({ sentThisHour: 50, perHour: 0 });
-    auth.forgotPassword('aline@example.rw');
+  it('limits an address with no account the same way, so the limit tells nobody who is registered', async () => {
+    const { auth } = setup({ account: false });
+    for (const left of [2, 1, 0]) expect((await auth.forgotPassword('nobody@example.rw')).linksLeft).toBe(left);
+    expect(await refusal(auth.forgotPassword('nobody@example.rw'))).toEqual({ status: 429, body: expect.objectContaining({ availableAt: expect.any(String) }) });
+  });
+
+  it('counts each address on its own', async () => {
+    const { auth } = setup();
+    for (let i = 0; i < 3; i++) await auth.forgotPassword('aline@example.rw');
+    expect((await auth.forgotPassword('kalisa@example.rw')).linksLeft).toBe(2);
+  });
+
+  it('has no limit when RESET_LINKS_PER_HOUR is 0', async () => {
+    const { auth, mail } = setup({ perHour: 0 });
+    for (let i = 0; i < 5; i++) expect(await auth.forgotPassword('aline@example.rw')).toEqual({ message: MESSAGE, linksLeft: null, availableAt: null });
     await settle();
-    expect(mail.send).toHaveBeenCalledTimes(1);
-    expect(created).toHaveLength(1);
+    expect(mail.send).toHaveBeenCalledTimes(5);
   });
 });
 

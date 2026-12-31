@@ -77,10 +77,10 @@ export const envSchema = z
      */
     RESET_LINKS_IN_CONSOLE: z.stringbool().default(false),
     /**
-     * Reset links one account can be sent in an hour, so nobody can fill someone's inbox with them.
+     * Reset links one email address can be sent in an hour, so nobody can fill someone's inbox with them.
      * 0: no limit, for development only.
      */
-    RESET_LINKS_PER_HOUR: z.coerce.number().int().nonnegative().default(3),
+    RESET_LINKS_PER_HOUR: z.coerce.number().int().nonnegative().default(5),
     /** Lets administrators reload the sample data from the API. Off unless set. */
     DEMO_RESET_ENABLED: z.stringbool().default(false),
     /** Requests per minute for each user (or IP address before sign-in). */

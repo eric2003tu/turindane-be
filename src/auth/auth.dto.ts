@@ -81,4 +81,8 @@ export class SessionDto extends TokensDto {
 /** The same answer whether or not an account uses the address. The link only ever goes to the address. */
 export class ForgotPasswordResultDto {
   @ApiProperty() message: string;
+  @ApiProperty({ type: Number, nullable: true, description: 'Links this address can still be sent this hour; null when there is no limit' })
+  linksLeft: number | null;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true, description: 'When the next link can be asked for, once none are left' })
+  availableAt: string | null;
 }
