@@ -3,7 +3,8 @@ import type { AuthUser } from '../auth/auth.types.js';
 import { CacheService } from '../cache/cache.service.js';
 import { located } from '../common/place.dto.js';
 import { newId } from '../common/batch.js';
-import { URGENT_CATEGORIES } from '../domain/catalog.js';
+import { levelRank, URGENT_CATEGORIES } from '../domain/catalog.js';
+import { officeCode } from '../domain/hierarchy.js';
 import { pinFor } from '../domain/pins.js';
 import { msg } from '../domain/text.js';
 import { Database } from '../database/database.service.js';
@@ -34,7 +35,9 @@ export class ReportLifecycleService {
 
   /**
    * No one approves a report: it is public, and with the office and the
-   * institution in charge, as soon as it is sent.
+   * institution in charge, as soon as it is sent. The lowest office with a
+   * leader handles it; every office above it and the institution in charge
+   * of its type are told at once, and told which office has it.
    */
   async create(actor: AuthUser, input: CreateReportDto): Promise<ReportDetailDto> {
     const rules = await this.settings.get();
@@ -45,7 +48,11 @@ export class ReportLifecycleService {
     if (new Date(input.occurredAt).getTime() > Date.now() + CLOCK_SLACK_MS) throw new BadRequestException('occurredAt cannot be in the future');
     await this.media.assertUsable(actor, input.photos);
 
-    const [{ level, leader }, inCharge] = await Promise.all([this.offices.firstOffice(input.place), this.institutions.inChargeOf(input.category)]);
+    const [{ level, leader }, chain, inCharge] = await Promise.all([
+      this.offices.firstOffice(input.place),
+      this.offices.chainFor(input.place),
+      this.institutions.inChargeOf(input.category),
+    ]);
     const routedTo = rules.autoRouteToInstitutions ? inCharge : null;
     const pin = input.pin ?? pinFor(input.place, newId());
 
@@ -90,13 +97,18 @@ export class ReportLifecycleService {
       work.event('created', msg('Report submitted'));
       if (routedTo) work.event('escalated', msg('Automatically routed to {name}', { name: routedTo.name }));
       work.audit(msg('Submitted a report'), msg('{category} · {priority}', { category: input.category, priority: input.priority }));
-      work.notify(leader?.id, msg('New report in {sector}', { sector: input.place.sector }), work.codeTitle);
-      if (routedTo) {
-        work.notifyAll(await this.institutions.staffIds(routedTo.id, orm), msg('New report routed to you'), work.codeTitle);
-      } else if (inCharge) {
-        // The institution in charge of the type follows every report of it from the start.
-        work.notifyAll(await this.institutions.staffIds(inCharge.id, orm), msg('New {category} report', { category: input.category }), work.codeTitle);
-      }
+      // Everyone in charge hears of it now, and which office has it: the leader handling it, the leaders
+      // of every office above (who can take it over), and the institution in charge of its type.
+      const where = { category: input.category, place: `${input.place.sector}, ${input.place.district}` };
+      work.notify(leader?.id, msg('{category} report in {place}: your office is handling it', where), work.codeTitle);
+      const handledBy = msg('{category} report in {place}: {office} is handling it', { ...where, office: officeCode(input.place, level) });
+      work.notifyAll(
+        chain.filter((o) => levelRank(o.level) > levelRank(level)).map((o) => o.leader?.id),
+        handledBy,
+        work.codeTitle,
+      );
+      if (routedTo) work.notifyAll(await this.institutions.staffIds(routedTo.id, orm), msg('New report routed to you'), work.codeTitle);
+      else if (inCharge) work.notifyAll(await this.institutions.staffIds(inCharge.id, orm), handledBy, work.codeTitle);
       await this.workflow.save(work);
       return row.id;
     });
