@@ -48,6 +48,8 @@ export class CacheService {
   private readonly defaultTtlMs: number;
   private readonly timeoutMs: number;
   private failing = false;
+  /** Loads still running, by key, so callers who miss together share one. */
+  private readonly loading = new Map<string, Promise<unknown>>();
 
   constructor(
     @Inject(CACHE_MANAGER) private readonly cache: Cache,
@@ -66,7 +68,13 @@ export class CacheService {
     const key = `${namespace}:v${version}:${parts.map((p) => (p === undefined || p === null ? '-' : String(p))).join(':')}`;
     const hit = await this.safely(() => this.cache.get<string>(key));
     if (typeof hit === 'string') return decodeCached<{ v: T }>(hit).v;
-    const value = await load();
+    // Asked again while the first load runs (a dashboard asks for two periods at once): wait for that one.
+    // Each gets a copy of its own, as from the cache, so one caller changing its answer can't change another's.
+    const running = this.loading.get(key) as Promise<T> | undefined;
+    if (running) return decodeCached<{ v: T }>(encodeCached({ v: await running })).v;
+    const loaded = load().finally(() => this.loading.delete(key));
+    this.loading.set(key, loaded);
+    const value = await loaded;
     // Wrapped so a cached null or 0 is still a hit.
     void this.safely(() => this.cache.set(key, encodeCached({ v: value }), ttlMs));
     return value;
