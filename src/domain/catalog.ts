@@ -33,6 +33,12 @@ export const CATEGORY_MAP = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]))
 /** Emergencies: people are told to call 112 first, and a photo is never required. */
 export const URGENT_CATEGORIES: CategoryId[] = ["fire", "medical", "assault", "security", "disaster"]
 
+/**
+ * Reports whose exact place or photos could expose someone: a victim's home, a patient. Their public page
+ * names only the sector and district, and shows no photos and no steps.
+ */
+export const SENSITIVE_CATEGORIES: CategoryId[] = ["theft", "burglary", "assault", "suspicious", "medical", "security"]
+
 /** Most photos one report can hold. */
 export const MAX_REPORT_PHOTOS = 6
 

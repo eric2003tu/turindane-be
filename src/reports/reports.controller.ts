@@ -25,6 +25,7 @@ import {
   MapPinDto,
   MapQueryDto,
   PriorityChangeDto,
+  PublicReportDto,
   FollowedReportDto,
   ReportActivityDto,
   ReportBreakdownQueryDto,
@@ -105,6 +106,18 @@ export class ReportsController {
   @ApiOkResponse({ type: ReportSummaryDto, isArray: true })
   showcase(): Promise<ReportSummaryDto[]> {
     return this.reports.showcase();
+  }
+
+  @Get('public/:ref')
+  @Public()
+  @ApiOperation({
+    summary: 'A report’s public page, for anyone with the link',
+    description: 'By code (TR-3042) or id. Never who sent it. Sensitive reports (theft, assault, a medical emergency…) name only the sector and district, with no photos, address or steps. Hidden reports are a 404. Cached for a minute.',
+  })
+  @ApiOkResponse({ type: PublicReportDto })
+  @ApiNotFoundResponse()
+  publicReport(@Param('ref') ref: string): Promise<PublicReportDto> {
+    return this.reports.publicReport(ref);
   }
 
   @Get('activity')

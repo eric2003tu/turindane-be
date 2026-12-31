@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { AuthorizationService } from '@nestjs/authorization';
 import { and, or } from '@prisma/orm-postgres/orm-client';
 import type { AuthUser } from '../auth/auth.types.js';
@@ -6,7 +6,7 @@ import { CacheService } from '../cache/cache.service.js';
 import { unique } from '../common/batch.js';
 import { pageWindow, toPage, type Page } from '../common/pagination.js';
 import { asText } from '../common/text.js';
-import { levelRank, PRIORITY_RANK, provinceOf } from '../domain/catalog.js';
+import { levelRank, PRIORITY_RANK, provinceOf, SENSITIVE_CATEGORIES } from '../domain/catalog.js';
 import { officeCode } from '../domain/hierarchy.js';
 import type { AdminLevel, Place, Priority } from '../domain/types.js';
 import { Database } from '../database/database.service.js';
@@ -34,6 +34,7 @@ import type {
   StatusCountsDto,
   FollowedReportDto,
   ListSummaryDto,
+  PublicReportDto,
   ReportActivityDto,
   ViewResultDto,
 } from './reports.dto.js';
@@ -46,6 +47,12 @@ const MAP_LIMIT = 5000;
 const OPEN = ['received', 'in_progress'] as const;
 /** Someone looking at public pages without signing in: sees what everyone sees. */
 const VISITOR = { id: '', role: 'resident' } as AuthUser;
+/** A report's code (TR-3042) or id. */
+const byRef = (ref: string) => {
+  const number = /^TR-(\d{1,9})$/i.exec(ref.trim())?.[1];
+  return number ? { number: Number(number) } : { id: ref };
+};
+
 /** Steps worth showing a visitor: someone responsible doing something about a report. */
 const SHOWN_STEPS = ['status', 'escalated', 'assigned', 'note', 'umuganda', 'followup'] as const;
 
@@ -283,6 +290,47 @@ export class ReportsService {
       const last = fresh[0] ?? list[0];
       return { ...summary, newSteps: fresh.length, lastStep: last ? { kind: last.kind, label: asText(last.label), at: last.at.toISOString() } : undefined };
     });
+  }
+
+  /**
+   * A report's public page, for anyone with the link: never who sent it, and for sensitive reports only
+   * the sector and district, with no photos, address or steps. Hidden reports have none. Kept a minute.
+   */
+  publicReport(ref: string): Promise<PublicReportDto> {
+    return this.cache.remember('reports', ['public', ref.trim().toUpperCase()], async () => {
+      const orm = this.db.orm;
+      const r = await orm.Report.where(byRef(ref)).first();
+      if (!r || r.hidden) throw new NotFoundException('Report not found');
+      const sensitive = SENSITIVE_CATEGORIES.includes(r.category);
+      const [photos, events, institution, [counts]] = await Promise.all([
+        sensitive ? Promise.resolve([]) : orm.ReportPhoto.where({ reportId: r.id }).orderBy([(p) => p.at.asc(), (p) => p.id.asc()]).all(),
+        sensitive ? Promise.resolve([]) : orm.ReportEvent.where((e) => and(e.reportId.eq(r.id), e.kind.in(['created', ...SHOWN_STEPS]))).orderBy([(e) => e.at.asc(), (e) => e.id.asc()]).all(),
+        r.institutionId ? orm.Institution.first({ id: r.institutionId }) : Promise.resolve(null),
+        this.extras(VISITOR, [r.id]).then((map) => [map.get(r.id)!]),
+      ]);
+      const place = placeOf(r);
+      return {
+        id: r.id,
+        code: codeOf(r),
+        title: r.title,
+        description: r.description,
+        category: r.category,
+        status: r.status,
+        sensitive,
+        place: { province: r.province, district: place.district, sector: place.sector, ...(sensitive ? {} : { cell: place.cell, village: place.village }) },
+        address: sensitive ? undefined : r.address,
+        office: sensitive && levelRank(r.level) < levelRank('sector') ? undefined : officeCode(place, r.level),
+        institution: institution ? { id: institution.id, name: institution.name, shortName: institution.shortName, logo: institution.logo ?? undefined } : undefined,
+        photos: photos.map((p) => ({ src: p.src, stage: p.stage })),
+        steps: events.map((e) => ({ kind: e.kind, label: asText(e.label), at: e.at.toISOString() })),
+        upvoteCount: counts?.upvoteCount ?? 0,
+        followerCount: counts?.followerCount ?? 0,
+        createdAt: r.createdAt.toISOString(),
+        occurredAt: r.occurredAt.toISOString(),
+        updatedAt: r.updatedAt.toISOString(),
+        resolvedAt: r.resolvedAt?.toISOString(),
+      };
+    }, 60_000);
   }
 
   /** For the landing page: three recent public reports not closed, those with a photo first. */

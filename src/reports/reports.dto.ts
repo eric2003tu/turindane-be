@@ -71,6 +71,60 @@ export class UmugandaTaskDto {
   @ApiPropertyOptional({ type: UmugandaDoneDto }) done?: UmugandaDoneDto;
 }
 
+/** The institution handling a report, as its public page names it. */
+export class PublicInstitutionDto {
+  @ApiProperty() id: string;
+  @ApiProperty() name: string;
+  @ApiProperty() shortName: string;
+  @ApiPropertyOptional() logo?: string;
+}
+
+export class PublicPlaceDto {
+  @ApiProperty() province: string;
+  @ApiProperty() district: string;
+  @ApiProperty() sector: string;
+  @ApiPropertyOptional({ description: 'Left out for sensitive reports' }) cell?: string;
+  @ApiPropertyOptional({ description: 'Left out for sensitive reports' }) village?: string;
+}
+
+export class PublicPhotoDto {
+  @ApiProperty() src: string;
+  @ApiProperty({ enum: ['report', 'update', 'after'] }) stage: string;
+}
+
+export class PublicStepDto {
+  @ApiProperty({ enum: EVENT_KINDS }) kind: string;
+  @ApiText() label: Text;
+  @ApiProperty() at: string;
+}
+
+/**
+ * What anyone with the link may see of a report, signed in or not: never who sent it. Sensitive reports
+ * (theft, assault, a medical emergency…) name only the sector and district, and show no photos, no
+ * address and no steps.
+ */
+export class PublicReportDto {
+  @ApiProperty() id: string;
+  @ApiProperty({ example: 'TR-3042' }) code: string;
+  @ApiProperty() title: string;
+  @ApiProperty() description: string;
+  @ApiProperty({ enum: CATEGORY_IDS }) category: CategoryId;
+  @ApiProperty({ enum: STATUS_IDS }) status: ReportStatus;
+  @ApiProperty({ description: 'Theft, assault, a medical emergency and the like: the exact place and the photos stay off the page' }) sensitive: boolean;
+  @ApiProperty({ type: PublicPlaceDto }) place: PublicPlaceDto;
+  @ApiPropertyOptional({ description: 'Left out for sensitive reports' }) address?: string;
+  @ApiPropertyOptional({ description: 'The office handling it (village:Akintwari), left out for a sensitive report handled below the sector' }) office?: string;
+  @ApiPropertyOptional({ type: PublicInstitutionDto }) institution?: PublicInstitutionDto;
+  @ApiProperty({ type: PublicPhotoDto, isArray: true }) photos: PublicPhotoDto[];
+  @ApiProperty({ type: PublicStepDto, isArray: true, description: 'Oldest first; never who took them or their notes' }) steps: PublicStepDto[];
+  @ApiProperty() upvoteCount: number;
+  @ApiProperty() followerCount: number;
+  @ApiProperty() createdAt: string;
+  @ApiProperty() occurredAt: string;
+  @ApiProperty() updatedAt: string;
+  @ApiPropertyOptional() resolvedAt?: string;
+}
+
 /** A report in a list: enough for a table row or a card, with the viewer's own flags. */
 export class ReportSummaryDto {
   @ApiProperty() id: string;
