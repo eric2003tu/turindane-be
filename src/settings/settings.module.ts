@@ -1,11 +1,11 @@
 import { Body, Controller, Get, Module, Patch } from '@nestjs/common';
-import { CurrentUser } from '@nestjs/authentication';
+import { CurrentUser, Public } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AuditModule } from '../audit/audit.module.js';
 import type { AuthUser } from '../auth/auth.types.js';
 import { RolePolicy } from '../auth/role.policy.js';
-import { SettingsDto, UpdateSettingsDto } from './settings.dto.js';
+import { ReportFormSettingsDto, SettingsDto, UpdateSettingsDto } from './settings.dto.js';
 import { SettingsService } from './settings.service.js';
 
 @ApiTags('Settings')
@@ -20,6 +20,15 @@ export class SettingsController {
   @ApiOkResponse({ type: SettingsDto })
   get() {
     return this.settings.get();
+  }
+
+  @Get('report-form')
+  @Public()
+  @ApiOperation({ summary: 'What the report form needs: anonymous reports, photos, closed categories', description: 'Open to everyone, for reporting before having an account.' })
+  @ApiOkResponse({ type: ReportFormSettingsDto })
+  async reportForm(): Promise<ReportFormSettingsDto> {
+    const { allowAnonymous, requirePhoto, disabledCategories } = await this.settings.get();
+    return { allowAnonymous, requirePhoto, disabledCategories };
   }
 
   @Patch()

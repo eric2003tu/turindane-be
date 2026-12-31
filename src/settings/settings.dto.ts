@@ -17,6 +17,13 @@ export class SettingsDto {
   @ApiProperty({ description: 'Days an open report may stay open before it counts as overdue' }) resolveDays: number;
 }
 
+/** What the report form needs to know, open to visitors who report before having an account. */
+export class ReportFormSettingsDto {
+  @ApiProperty() allowAnonymous: boolean;
+  @ApiProperty({ description: 'At least one photo, except for urgent categories' }) requirePhoto: boolean;
+  @ApiProperty({ enum: CATEGORY_IDS, isArray: true, description: 'Categories nobody can report under' }) disabledCategories: CategoryId[];
+}
+
 export class UpdateSettingsDto {
   @ApiPropertyOptional() @ValidateIf(optional) @IsBoolean() allowAnonymous?: boolean;
   @ApiPropertyOptional() @ValidateIf(optional) @IsBoolean() requirePhoto?: boolean;
