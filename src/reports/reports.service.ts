@@ -501,7 +501,7 @@ export class ReportsService {
       const filtered = await this.matching(actor, rest as ReportsQueryDto);
       if (!filtered) return [];
       const [first, second] = columns;
-      const groups = (await (second ? filtered().groupBy(first, second) : filtered().groupBy(first)).aggregate((a) => ({ count: a.count() }))) as Record<string, unknown>[];
+      const groups = (await (second ? filtered().groupBy(first, second) : filtered().groupBy(first)).aggregate((a) => ({ count: a.count() }))) as Record<string, string | number | bigint | null>[];
       return groups
         .map((g) => ({ key: columns.map((c) => (g[c] == null ? null : String(g[c]))), count: Number(g.count) }))
         .sort((a, b) => b.count - a.count);
