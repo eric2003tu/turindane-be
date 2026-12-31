@@ -26,6 +26,8 @@ import {
   GoogleSignUpDto,
   RefreshDto,
   ResetPasswordDto,
+  ResetTokenDto,
+  ResetTokenStatusDto,
   SessionDto,
   SignInDto,
   SignUpDto,
@@ -121,10 +123,23 @@ export class AuthController {
   @Public()
   @HttpCode(202)
   @Throttle(STRICT)
-  @ApiOperation({ summary: 'Starts a password reset; the answer does not say whether the email is registered' })
+  @ApiOperation({
+    summary: 'Starts a password reset: emails a link to the address, if an account uses it',
+    description: 'The answer is the same, and as quick, for every address. The link is never in it.',
+  })
   @ApiOkResponse({ type: ForgotPasswordResultDto })
   forgotPassword(@Body() body: ForgotPasswordDto) {
-    return this.auth.forgotPassword(body.email);
+    return this.auth.forgotPassword(body.email, body.language);
+  }
+
+  @Post('reset-password/check')
+  @Public()
+  @HttpCode(200)
+  @Throttle(STRICT)
+  @ApiOperation({ summary: 'Whether a reset link still works, so the page can say so before a password is typed' })
+  @ApiOkResponse({ type: ResetTokenStatusDto })
+  resetLinkStatus(@Body() body: ResetTokenDto) {
+    return this.auth.resetLinkStatus(body.token);
   }
 
   @Post('reset-password')
@@ -135,7 +150,7 @@ export class AuthController {
   @ApiNoContentResponse()
   @ApiBadRequestResponse({ description: 'The token expired or was used' })
   resetPassword(@Body() body: ResetPasswordDto) {
-    return this.auth.resetPassword(body.token, body.password);
+    return this.auth.resetPassword(body.token, body.password, body.language);
   }
 }
 
@@ -186,6 +201,6 @@ export class MeController {
   @ApiOkResponse({ type: TokensDto })
   @ApiBadRequestResponse({ description: 'The current password is wrong' })
   changePassword(@CurrentUser() user: AuthUser, @Body() body: ChangePasswordDto) {
-    return this.auth.changePassword(user, body.currentPassword, body.newPassword);
+    return this.auth.changePassword(user, body.currentPassword, body.newPassword, body.language);
   }
 }

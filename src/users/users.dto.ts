@@ -7,6 +7,7 @@ import { ApiText } from '../common/text.js';
 import { LEVELS, PROVINCE_IDS } from '../domain/catalog.js';
 import type { Text } from '../domain/text.js';
 import type { AdminLevel, Role } from '../domain/types.js';
+import { LANGUAGES, type Language } from '../translation/mymemory.client.js';
 
 export const ROLE_IDS: Role[] = ['resident', 'leader', 'institution', 'admin'];
 export const USER_SORTS = ['name', 'name_desc', 'newest', 'oldest'] as const;
@@ -141,4 +142,8 @@ export class UpdatePreferencesDto {
 export class ChangePasswordDto {
   @ApiProperty() @IsString() @MaxLength(200) currentPassword: string;
   @ApiProperty({ minLength: 8 }) @IsString() @MinLength(8) @MaxLength(200) newPassword: string;
+  @ApiPropertyOptional({ enum: LANGUAGES, description: 'The language of the page, for the email that tells the owner. English when left out.' })
+  @ValidateIf((_, value) => value !== undefined)
+  @IsIn(LANGUAGES)
+  language?: Language;
 }

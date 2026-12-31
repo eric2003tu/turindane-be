@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuditModule } from '../audit/audit.module.js';
+import { MailModule } from '../mail/mail.module.js';
 import { UsersModule } from '../users/users.module.js';
 import { AuthController, MeController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
@@ -11,7 +12,7 @@ import { RolePolicy } from './role.policy.js';
 
 /** Sign-up, sign-in, tokens and the signed-in person's account. `AuthenticationModule` itself is set up in AppModule. */
 @Module({
-  imports: [UsersModule, AuditModule],
+  imports: [UsersModule, AuditModule, MailModule],
   controllers: [AuthController, MeController],
   providers: [AuthService, GoogleIdentity, ProfileService, JwtAuth, PostgresRefreshTokenStore, RolePolicy],
 })

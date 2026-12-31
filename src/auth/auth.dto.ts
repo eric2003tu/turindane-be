@@ -1,7 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsEmail, IsString, Length, MaxLength, MinLength, ValidateNested } from 'class-validator';
+import { IsEmail, IsIn, IsString, Length, MaxLength, MinLength, ValidateIf, ValidateNested } from 'class-validator';
 import { PlaceDto } from '../common/place.dto.js';
+import { LANGUAGES, type Language } from '../translation/mymemory.client.js';
 import { UserDto } from '../users/users.dto.js';
 
 export class SignUpDto {
@@ -41,11 +42,27 @@ export class RefreshDto {
   @ApiProperty() @IsString() @MaxLength(500) refreshToken: string;
 }
 
-export class ForgotPasswordDto {
+/** The page's language, for the email it leads to. */
+class InLanguageDto {
+  @ApiPropertyOptional({ enum: LANGUAGES, description: 'The language of the page: the email is written in it. English when left out.' })
+  @ValidateIf((_, value) => value !== undefined)
+  @IsIn(LANGUAGES)
+  language?: Language;
+}
+
+export class ForgotPasswordDto extends InLanguageDto {
   @ApiProperty() @IsEmail() @MaxLength(200) email: string;
 }
 
-export class ResetPasswordDto {
+export class ResetTokenDto {
+  @ApiProperty({ description: 'The token from the link in the reset email' }) @IsString() @MaxLength(200) token: string;
+}
+
+export class ResetTokenStatusDto {
+  @ApiProperty({ description: 'Whether the link can still be used: not expired, not used, not replaced by a newer one' }) valid: boolean;
+}
+
+export class ResetPasswordDto extends InLanguageDto {
   @ApiProperty() @IsString() @MaxLength(200) token: string;
   @ApiProperty({ minLength: 8 }) @IsString() @MinLength(8) @MaxLength(200) password: string;
 }
@@ -61,7 +78,7 @@ export class SessionDto extends TokensDto {
   @ApiProperty({ type: UserDto }) user: UserDto;
 }
 
+/** The same answer whether or not an account uses the address. The link only ever goes to the address. */
 export class ForgotPasswordResultDto {
   @ApiProperty() message: string;
-  @ApiPropertyOptional({ description: 'Outside production only, while the platform sends no e-mail' }) resetToken?: string;
 }

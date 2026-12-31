@@ -53,6 +53,34 @@ export const envSchema = z
     GOOGLE_CLIENT_ID: z.string().trim().min(1).optional(),
     /** Origins allowed to call the API from a browser, comma-separated. */
     CORS_ORIGINS: list.default(['http://localhost:3000']),
+    /** The site's address, for the links in emails (password reset). */
+    APP_URL: z.url().default('http://localhost:3000'),
+    /**
+     * A Resend API key (resend.com > API Keys), for the emails the app sends: password reset links and
+     * the notice that a password changed. Resend works over HTTPS, so on hosts that block mail ports
+     * too. Unset or empty: no email is sent, and "Forgot password" cannot reach anyone.
+     */
+    RESEND_API_KEY: z
+      .string()
+      .trim()
+      .refine((key) => key === '' || key.startsWith('re_'), 'A Resend API key starts with re_')
+      .transform((key) => key || undefined)
+      .optional(),
+    /**
+     * Who emails come from, on a domain verified at Resend, e.g. Turindane <no-reply@example.com>. The
+     * default sender reaches only the address that owns the Resend account: enough for a first test.
+     */
+    MAIL_FROM: z.string().trim().min(3).default('Turindane <onboarding@resend.dev>'),
+    /**
+     * Local development without email: prints password reset links in the API's console. Never on a
+     * server, where anyone could then take over any account whose links end up in the logs.
+     */
+    RESET_LINKS_IN_CONSOLE: z.stringbool().default(false),
+    /**
+     * Reset links one account can be sent in an hour, so nobody can fill someone's inbox with them.
+     * 0: no limit, for development only.
+     */
+    RESET_LINKS_PER_HOUR: z.coerce.number().int().nonnegative().default(3),
     /** Lets administrators reload the sample data from the API. Off unless set. */
     DEMO_RESET_ENABLED: z.stringbool().default(false),
     /** Requests per minute for each user (or IP address before sign-in). */
@@ -69,6 +97,12 @@ export const envSchema = z
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production' && !env.JWT_SECRET) {
       ctx.addIssue({ code: 'custom', path: ['JWT_SECRET'], message: 'JWT_SECRET is required in production' });
+    }
+    if (env.NODE_ENV === 'production' && env.RESET_LINKS_IN_CONSOLE) {
+      ctx.addIssue({ code: 'custom', path: ['RESET_LINKS_IN_CONSOLE'], message: 'Reset links stay out of the logs in production' });
+    }
+    if (env.NODE_ENV === 'production' && env.RESET_LINKS_PER_HOUR === 0) {
+      ctx.addIssue({ code: 'custom', path: ['RESET_LINKS_PER_HOUR'], message: 'Reset links need a limit in production' });
     }
     if (env.NODE_ENV === 'production' && env.DEMO_RESET_ENABLED) {
       ctx.addIssue({ code: 'custom', path: ['DEMO_RESET_ENABLED'], message: 'Demo reset must stay off in production' });

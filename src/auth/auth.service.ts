@@ -7,15 +7,19 @@ import { located, type PlaceDto } from '../common/place.dto.js';
 import type { Env } from '../config/env.js';
 import { msg } from '../domain/text.js';
 import { Database } from '../database/database.service.js';
+import { passwordChangedMail, resetMail } from '../mail/messages.js';
+import { MailService } from '../mail/mail.service.js';
+import type { Language } from '../translation/mymemory.client.js';
 import type { UserDto } from '../users/users.dto.js';
 import { toUserDto } from '../users/users.mapper.js';
 import { accountChanges } from '../users/user-changes.js';
 import { UsersRepository, type UserRow } from '../users/users.repository.js';
-import type { ForgotPasswordResultDto, GoogleSignUpDto, SessionDto, SignInDto, SignUpDto, TokensDto } from './auth.dto.js';
+import type { ForgotPasswordResultDto, GoogleSignUpDto, ResetTokenStatusDto, SessionDto, SignInDto, SignUpDto, TokensDto } from './auth.dto.js';
 import type { AuthUser } from './auth.types.js';
 import { GoogleIdentity } from './google-identity.js';
 
 const RESET_TTL_MS = 30 * 60_000;
+const HOUR_MS = 60 * 60_000;
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
 
 @Injectable()
@@ -30,6 +34,7 @@ export class AuthService {
     private readonly audit: AuditService,
     private readonly config: ConfigService<Env, true>,
     private readonly google: GoogleIdentity,
+    private readonly mail: MailService,
   ) {}
 
   /** Anyone can join as a resident. Leaders, institution staff and administrators are added by administrators. */
@@ -87,43 +92,89 @@ export class AuthService {
   }
 
   /**
-   * Starts a password reset. The answer is the same whether or not an account
-   * uses the address. The platform sends no e-mail yet, so outside production
-   * the token comes back in the answer for testing.
+   * Starts a password reset. The answer comes before anything is looked up, so it is the same, and as
+   * quick, whether or not an account uses the address. The link goes only to that address, by email:
+   * never in the answer.
    */
-  async forgotPassword(email: string): Promise<ForgotPasswordResultDto> {
-    const message = 'If an account uses this email, a link to choose a new password is on its way.';
-    const user = await this.users.findByEmail(email);
-    if (!user) return { message };
-    const token = randomBytes(32).toString('base64url');
-    await this.db.transaction(async (tx) => {
-      await tx.orm.public.PasswordReset.create({ id: sha256(token), userId: user.id, expiresAt: new Date(Date.now() + RESET_TTL_MS) });
-      await this.audit.record({ actorId: user.id, area: 'auth', action: msg('Asked for a password reset link') }, tx.orm.public);
-    });
-    this.logger.log('Password reset requested', { userId: user.id });
-    return this.config.get('NODE_ENV', { infer: true }) === 'production' ? { message } : { message, resetToken: token };
+  forgotPassword(email: string, language: Language = 'en'): ForgotPasswordResultDto {
+    void this.sendResetLink(email, language).catch((error: unknown) =>
+      this.logger.error('A password reset could not be started', { error: (error as Error).message }),
+    );
+    return { message: 'If an account uses this email, a link to choose a new password is on its way.' };
   }
 
-  async resetPassword(token: string, password: string): Promise<void> {
+  private async sendResetLink(email: string, language: Language): Promise<void> {
+    const user = await this.users.findByEmail(email);
+    if (!user || user.status === 'suspended') return;
+    const now = new Date();
+    const perHour = this.config.get('RESET_LINKS_PER_HOUR', { infer: true });
+    if (perHour > 0) {
+      const recent = await this.db.orm.PasswordReset.where({ userId: user.id })
+        .where((r) => r.createdAt.gt(new Date(now.getTime() - HOUR_MS)))
+        .aggregate((a) => ({ count: a.count() }));
+      if (Number(recent.count) >= perHour) {
+        this.logger.warn('No reset link sent: this account was sent the most allowed in an hour (RESET_LINKS_PER_HOUR)', { userId: user.id });
+        return;
+      }
+    }
+    const token = randomBytes(32).toString('base64url');
+    await this.db.transaction(async (tx) => {
+      // Only the newest link works: the ones sent before stop working.
+      await tx.orm.public.PasswordReset.where({ userId: user.id, usedAt: null }).updateAll({ usedAt: now });
+      await tx.orm.public.PasswordReset.create({ id: sha256(token), userId: user.id, expiresAt: new Date(now.getTime() + RESET_TTL_MS) });
+      await this.audit.record({ actorId: user.id, area: 'auth', action: msg('Asked for a password reset link') }, tx.orm.public);
+    });
+    const link = `${this.config.get('APP_URL', { infer: true }).replace(/\/$/, '')}/auth/reset-password?token=${token}`;
+    if (this.mail.configured) {
+      await this.mail.send(user.email, resetMail(language, user, link, RESET_TTL_MS / 60_000, now));
+    } else if (this.config.get('RESET_LINKS_IN_CONSOLE', { infer: true })) {
+      this.logger.warn(`Password reset link, shown because RESET_LINKS_IN_CONSOLE is on: ${link}`);
+    } else {
+      this.logger.warn('A reset link was asked for, but no email is set up (RESEND_API_KEY): nobody received it', { userId: user.id });
+    }
+  }
+
+  /** Whether a reset link can still be used, so the page can say so before a new password is typed. */
+  async resetLinkStatus(token: string): Promise<ResetTokenStatusDto> {
+    const found = await this.db.orm.PasswordReset.where((r) => r.id.eq(sha256(token)))
+      .where({ usedAt: null })
+      .where((r) => r.expiresAt.gt(new Date()))
+      .first();
+    return { valid: !!found };
+  }
+
+  async resetPassword(token: string, password: string, language: Language = 'en'): Promise<void> {
     const id = sha256(token);
     const passwordHash = await this.hasher.hash(password);
+    const at = new Date();
     const userId = await this.db.transaction(async (tx) => {
       // Spends the token in one conditional write, so it works once.
       const reset = await tx.orm.public.PasswordReset.where((r) => r.id.eq(id))
         .where({ usedAt: null })
-        .where((r) => r.expiresAt.gt(new Date()))
-        .updateFirst({ usedAt: new Date() });
+        .where((r) => r.expiresAt.gt(at))
+        .updateFirst({ usedAt: at });
       if (!reset) return null;
+      // Any other link still out stops working too.
+      await tx.orm.public.PasswordReset.where({ userId: reset.userId, usedAt: null }).updateAll({ usedAt: at });
       await this.users.update(reset.userId, { passwordHash }, tx.orm.public);
       await this.audit.record({ actorId: reset.userId, area: 'auth', action: msg('Reset their password'), detail: msg('Forgot password link') }, tx.orm.public);
       return reset.userId;
     });
     if (!userId) throw new BadRequestException('This link has expired or was already used. Ask for a new one.');
     await this.tokens.revokeAll(userId);
+    void this.users
+      .findById(userId)
+      .then((user) => user && this.tellPasswordChanged(user, language, at))
+      .catch(() => undefined);
+  }
+
+  /** Emails the owner that their password changed, so a change they did not make does not go unnoticed. */
+  private async tellPasswordChanged(user: UserRow, language: Language, at: Date): Promise<void> {
+    await this.mail.send(user.email, passwordChangedMail(language, user, at, this.config.get('APP_URL', { infer: true }))).catch(() => false);
   }
 
   /** Checks the current password, sets the new one, signs out other devices and returns fresh tokens. */
-  async changePassword(actor: AuthUser, current: string, next: string): Promise<TokensDto> {
+  async changePassword(actor: AuthUser, current: string, next: string, language: Language = 'en'): Promise<TokensDto> {
     const user = await this.users.findById(actor.id);
     if (!user || !(await this.hasher.verify(current, user.passwordHash))) throw new BadRequestException('Current password is incorrect');
     const passwordHash = await this.hasher.hash(next);
@@ -132,6 +183,7 @@ export class AuthService {
       await this.audit.record({ actorId: user.id, area: 'auth', action: msg('Changed their password') }, tx.orm.public);
     });
     await this.tokens.revokeAll(user.id);
+    void this.tellPasswordChanged(user, language, new Date());
     const pair = await this.tokens.issue(user.id, { method: 'password' });
     return { ...pair, tokenType: 'Bearer' };
   }
