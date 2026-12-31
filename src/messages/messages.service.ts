@@ -7,11 +7,11 @@ import { CacheService } from '../cache/cache.service.js';
 import { unique } from '../common/batch.js';
 import { pageWindow, toPage, type Page } from '../common/pagination.js';
 import { placeOf } from '../common/place.dto.js';
-import { asText } from '../common/text.js';
+import { asText, storeText } from '../common/text.js';
 import { ROLE_MAP } from '../domain/catalog.js';
 import { officeCode } from '../domain/hierarchy.js';
 import { reportHref } from '../domain/selectors.js';
-import { msg } from '../domain/text.js';
+import { msg, type Text } from '../domain/text.js';
 import type { Role } from '../domain/types.js';
 import { Database } from '../database/database.service.js';
 import { InstitutionsRepository } from '../institutions/institutions.repository.js';
@@ -23,7 +23,7 @@ import { codeOf } from '../reports/reports.types.js';
 import { toPersonDto } from '../users/users.mapper.js';
 import { UsersRepository } from '../users/users.repository.js';
 import type { PersonDto } from '../users/users.dto.js';
-import type { OfficeAnswerDto, MessageDto, MessageFiguresDto, MessagesQueryDto, NewMessageDto, NewReplyDto, RecipientDto, ThreadDto, UnreadCountDto } from './messages.dto.js';
+import type { ContactDto, ContactTopic, GuestSenderDto, OfficeAnswerDto, MessageDto, MessageFiguresDto, MessagesQueryDto, NewMessageDto, NewReplyDto, RecipientDto, ThreadDto, UnreadCountDto } from './messages.dto.js';
 
 type MessageRow = Scalars<Models.public_Message>;
 type ReplyRow = Scalars<Models.public_MessageReply>;
@@ -34,6 +34,16 @@ const UNANSWERED_SCAN = 500;
 /** Where someone reads their messages: a resident's home page, everyone else's inbox. */
 const inboxOf = (role: Role) => `${ROLE_MAP[role].home}${role === 'resident' ? '' : '/inbox'}`;
 const recipientOf = (m: MessageRow) => (m.toInstitutionId ? `${INSTITUTION}${m.toInstitutionId}` : (m.toUserId ?? ''));
+/** The subject a contact-form message arrives with, by its topic. */
+const CONTACT_SUBJECT: Record<ContactTopic, Text> = {
+  question: msg('Contact form: a question'),
+  problem: msg('Contact form: a problem with the site'),
+  privacy: msg('Contact form: personal data'),
+  partnership: msg('Contact form: working together'),
+  other: msg('Contact form: something else'),
+};
+const guestOf = (m: MessageRow) => (m.guest && typeof m.guest === 'object' ? (m.guest as unknown as GuestSenderDto) : undefined);
+
 /** True once the leader asked has written back at least once. */
 const answered = (m: MessageRow, replies: Pick<ReplyRow, 'fromId'>[]) => replies.some((r) => r.fromId === m.toUserId);
 
@@ -112,6 +122,8 @@ export class MessagesService {
     let waiting = 0;
     const hours: number[] = [];
     for (const m of recent) {
+      // A contact-form message is answered by email or phone, so it never waits on a reply here.
+      if (m.guest) continue;
       const list = replies.get(m.id) ?? [];
       const last = list.length ? list[list.length - 1].fromId : m.fromId;
       if (!last || !ours.has(last)) waiting++;
@@ -254,6 +266,7 @@ export class MessagesService {
    */
   async reply(actor: AuthUser, id: string, { body }: NewReplyDto): Promise<ThreadDto> {
     const message = await this.require(actor, id);
+    if (message.guest) throw new BadRequestException('This message came from the contact form: answer it by email or phone.');
     const incoming = this.isRecipient(message, actor);
     const touchesReport = incoming && !!message.followUpBatch && !!message.reportId;
     await this.db.transaction(async (tx) => {
@@ -347,7 +360,39 @@ export class MessagesService {
         read: m.read,
         replyCount: own.length,
         lastReply: last ? { id: last.id, fromId: last.fromId ?? '', body: last.body, createdAt: last.createdAt.toISOString() } : undefined,
+        guest: guestOf(m),
       };
+    });
+  }
+
+  /**
+   * A message from the public contact form: one copy in each administrator's inbox, and a notification.
+   * The hidden "website" field is only ever filled in by automated senders: those are dropped quietly.
+   */
+  async contact(input: ContactDto): Promise<void> {
+    if (input.website) return;
+    const guest: GuestSenderDto = { name: input.name, contact: input.contact, topic: input.topic };
+    await this.db.transaction(async (tx) => {
+      const orm = tx.orm.public;
+      const admins = await this.users.admins(orm);
+      const at = new Date();
+      for (const admin of admins) {
+        await orm.Message.create({
+          toUserId: admin.id,
+          fromId: null,
+          subject: storeText(CONTACT_SUBJECT[input.topic]),
+          body: input.message,
+          guest: { name: guest.name, contact: guest.contact, topic: guest.topic },
+          read: false,
+          createdAt: at,
+          lastActivityAt: at,
+        });
+      }
+      await this.notifications.send(
+        admins.map((admin) => ({ userId: admin.id, kind: 'message' as const, title: msg('New message from the contact form'), body: input.name, href: inboxOf('admin') })),
+        null,
+        tx,
+      );
     });
   }
 }

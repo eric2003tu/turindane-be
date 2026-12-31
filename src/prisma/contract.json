@@ -1630,6 +1630,13 @@
                   "kind": "scalar"
                 }
               },
+              "guest": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/json@1",
+                  "kind": "scalar"
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -1799,6 +1806,9 @@
                 },
                 "fromId": {
                   "column": "fromId"
+                },
+                "guest": {
+                  "column": "guest"
                 },
                 "id": {
                   "column": "id"
@@ -5298,6 +5308,11 @@
                   "dataType": "pg/text",
                   "nullable": true
                 },
+                "guest": {
+                  "codecId": "pg/json@1",
+                  "dataType": "pg/json",
+                  "nullable": true
+                },
                 "id": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -7944,7 +7959,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "998ed5fd1f12559678426449d23c0728effbc86115b757b13ea4b4e0b455964c"
+    "storageHash": "62ffefb093742869749121a171d6749d90b26f6b30581f8e72216e4eeef7d743"
   },
   "execution": {
     "executionHash": "d05eb39bb0aea532a7e3b22e17be91d76446dd721f87608ce82e39bd711dba7d",

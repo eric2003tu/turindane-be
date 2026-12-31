@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'998ed5fd1f12559678426449d23c0728effbc86115b757b13ea4b4e0b455964c'>;
+  StorageHashBase<'62ffefb093742869749121a171d6749d90b26f6b30581f8e72216e4eeef7d743'>;
 export type ExecutionHash =
   ExecutionHashBase<'d05eb39bb0aea532a7e3b22e17be91d76446dd721f87608ce82e39bd711dba7d'>;
 export type ProfileHash =
@@ -921,6 +921,7 @@ export namespace Models {
     followUpInstitutionId: FieldOutputTypes['public']['Message']['followUpInstitutionId'];
     followUpLevel: FieldOutputTypes['public']['Message']['followUpLevel'];
     fromId: FieldOutputTypes['public']['Message']['fromId'];
+    guest: FieldOutputTypes['public']['Message']['guest'];
     id: FieldOutputTypes['public']['Message']['id'];
     lastActivityAt: FieldOutputTypes['public']['Message']['lastActivityAt'];
     read: FieldOutputTypes['public']['Message']['read'];
@@ -2018,6 +2019,12 @@ type ContractBase = Omit<
                 readonly fromId: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly guest: {
+                  readonly dataType: 'pg/json';
+                  readonly codecId: 'pg/json@1';
                   readonly nullable: true;
                   readonly many: false;
                 };
@@ -4813,6 +4820,10 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly guest: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/json@1' };
+              };
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -4923,6 +4934,7 @@ type ContractBase = Omit<
                 readonly followUpInstitutionId: { readonly column: 'followUpInstitutionId' };
                 readonly followUpLevel: { readonly column: 'followUpLevel' };
                 readonly fromId: { readonly column: 'fromId' };
+                readonly guest: { readonly column: 'guest' };
                 readonly id: { readonly column: 'id' };
                 readonly lastActivityAt: { readonly column: 'lastActivityAt' };
                 readonly read: { readonly column: 'read' };

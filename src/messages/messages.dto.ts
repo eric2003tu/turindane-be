@@ -30,6 +30,29 @@ export class ReportRefDto {
   @ApiProperty() title: string;
 }
 
+export const CONTACT_TOPICS = ['question', 'problem', 'privacy', 'partnership', 'other'] as const;
+export type ContactTopic = (typeof CONTACT_TOPICS)[number];
+
+/** Who wrote through the public contact form: they have no account, so they are answered by email or phone. */
+export class GuestSenderDto {
+  @ApiProperty() name: string;
+  @ApiProperty({ description: 'The email address or phone number to answer' }) contact: string;
+  @ApiProperty({ enum: CONTACT_TOPICS }) topic: ContactTopic;
+}
+
+/** A message from the public contact form. It reaches every administrator's inbox. */
+export class ContactDto {
+  @ApiProperty({ example: 'Aline Uwase' }) @Transform(trim) @IsString() @Length(2, 100) name: string;
+  @ApiProperty({ example: 'aline@example.rw', description: 'An email address or a phone number, to answer' }) @Transform(trim) @IsString() @Length(5, 200) contact: string;
+  @ApiProperty({ enum: CONTACT_TOPICS }) @IsIn(CONTACT_TOPICS) topic: ContactTopic;
+  @ApiProperty({ minLength: 10, maxLength: 3000 }) @Transform(trim) @IsString() @Length(10, 3000) message: string;
+  @ApiPropertyOptional({ description: 'Leave empty. Only automated senders fill it in, and their messages are dropped.' })
+  @ValidateIf(optional)
+  @IsString()
+  @MaxLength(500)
+  website?: string;
+}
+
 export class MessageDto {
   @ApiProperty() id: string;
   @ApiProperty({ description: 'A person id, or institution:<id> for an institution’s shared inbox' }) to: string;
@@ -46,6 +69,7 @@ export class MessageDto {
   @ApiPropertyOptional({ type: PersonDto, description: 'Who wrote it; missing when the account was removed' }) from?: PersonDto;
   @ApiPropertyOptional({ type: PersonDto, description: 'The person it was sent to; missing for an institution’s shared inbox' }) recipient?: PersonDto;
   @ApiPropertyOptional({ type: ReportRefDto }) report?: ReportRefDto;
+  @ApiPropertyOptional({ type: GuestSenderDto, description: 'Set for a message from the public contact form; it cannot be answered in Turindane' }) guest?: GuestSenderDto;
 }
 
 export class ThreadDto extends MessageDto {
