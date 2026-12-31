@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'62ffefb093742869749121a171d6749d90b26f6b30581f8e72216e4eeef7d743'>;
+  StorageHashBase<'6c5848ea6dfea7c0d05491481ffb8cb16301d64a29fa36a2565ae94f78a3ddd4'>;
 export type ExecutionHash =
-  ExecutionHashBase<'d05eb39bb0aea532a7e3b22e17be91d76446dd721f87608ce82e39bd711dba7d'>;
+  ExecutionHashBase<'d372e9346b975e369dc51ee159042cf6c8992a5877d6c2e53d2a39f21ac9ccd2'>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
 
@@ -980,6 +980,16 @@ export namespace Models {
     user: public_User;
     readonly [RelationKeys]?: 'user';
   };
+  export type public_PhoneCode = {
+    attempts: FieldOutputTypes['public']['PhoneCode']['attempts'];
+    codeHash: FieldOutputTypes['public']['PhoneCode']['codeHash'];
+    createdAt: FieldOutputTypes['public']['PhoneCode']['createdAt'];
+    expiresAt: FieldOutputTypes['public']['PhoneCode']['expiresAt'];
+    id: FieldOutputTypes['public']['PhoneCode']['id'];
+    phone: FieldOutputTypes['public']['PhoneCode']['phone'];
+    usedAt: FieldOutputTypes['public']['PhoneCode']['usedAt'];
+    readonly [RelationKeys]?: never;
+  };
   export type public_Province = {
     id: FieldOutputTypes['public']['Province']['id'];
     name: FieldOutputTypes['public']['Province']['name'];
@@ -1209,6 +1219,7 @@ export declare const models: {
     ModAction: Models.public_ModAction;
     Notification: Models.public_Notification;
     PasswordReset: Models.public_PasswordReset;
+    PhoneCode: Models.public_PhoneCode;
     Province: Models.public_Province;
     RefreshToken: Models.public_RefreshToken;
     Report: Models.public_Report;
@@ -2507,6 +2518,71 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly PhoneCode: {
+              columns: {
+                readonly attempts: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                  readonly many: false;
+                };
+                readonly codeHash: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly expiresAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly phone: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly usedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'PhoneCode_phone_idx_8db23f45';
+                  readonly prefix: 'PhoneCode_phone_idx';
+                  readonly columns: readonly ['phone'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [];
+            };
             readonly Province: {
               columns: {
                 readonly id: {
@@ -3713,7 +3789,7 @@ type ContractBase = Omit<
                 readonly email: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly id: {
@@ -3867,6 +3943,12 @@ type ContractBase = Omit<
                   readonly name: 'User_institutionId_idx_bab0e331';
                   readonly prefix: 'User_institutionId_idx';
                   readonly columns: readonly ['institutionId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'User_phone_idx_8db23f45';
+                  readonly prefix: 'User_phone_idx';
+                  readonly columns: readonly ['phone'];
                   readonly unique: false;
                 },
                 {
@@ -4103,6 +4185,7 @@ type ContractBase = Omit<
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'PasswordReset';
     };
+    readonly PhoneCode: { readonly namespace: 'public' & NamespaceId; readonly model: 'PhoneCode' };
     readonly Province: { readonly namespace: 'public' & NamespaceId; readonly model: 'Province' };
     readonly RefreshToken: {
       readonly namespace: 'public' & NamespaceId;
@@ -5190,6 +5273,64 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly PhoneCode: {
+            readonly fields: {
+              readonly attempts: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly codeHash: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly expiresAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly phone: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly usedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'PhoneCode';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly attempts: { readonly column: 'attempts' };
+                readonly codeHash: { readonly column: 'codeHash' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly expiresAt: { readonly column: 'expiresAt' };
+                readonly id: { readonly column: 'id' };
+                readonly phone: { readonly column: 'phone' };
+                readonly usedAt: { readonly column: 'usedAt' };
+              };
+            };
+          };
           readonly Province: {
             readonly fields: {
               readonly id: {
@@ -6216,7 +6357,7 @@ type ContractBase = Omit<
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly email: {
-                readonly nullable: false;
+                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly id: {
@@ -6914,6 +7055,26 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'PasswordReset';
             readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'PhoneCode';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv7'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'PhoneCode';
+            readonly field: 'id';
             readonly namespace: 'public';
           };
         },

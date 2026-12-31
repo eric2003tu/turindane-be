@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { Scalars } from '@prisma/orm-postgres/components/runtime';
 import { CacheService } from '../cache/cache.service.js';
 import { Database } from '../database/database.service.js';
+import { phoneVariants } from '../domain/phone.js';
 import type { Models } from '../prisma/contract.d.js';
 import type { Orm } from '../prisma/db.js';
 
@@ -23,6 +24,11 @@ export class UsersRepository {
 
   findByEmail(email: string, orm: Orm = this.db.orm): Promise<UserRow | null> {
     return orm.User.where({ email: email.trim().toLowerCase() }).first();
+  }
+
+  /** Accounts whose phone is this number (+2507XXXXXXXX), in any of the forms numbers were saved in. */
+  async findByPhone(phone: string, orm: Orm = this.db.orm): Promise<UserRow[]> {
+    return await orm.User.where((u) => u.phone.in(phoneVariants(phone))).all();
   }
 
   async findMany(ids: string[], orm: Orm = this.db.orm): Promise<UserRow[]> {

@@ -9,7 +9,7 @@ export function toUserDto(u: UserLike): UserDto {
   return {
     id: u.id,
     name: u.name,
-    email: u.email,
+    email: u.email ?? undefined,
     phone: u.phone,
     role: u.role,
     place: { province: u.province, ...placeOf(u) },

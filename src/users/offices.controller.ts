@@ -50,7 +50,7 @@ export class OfficesController {
     return rows.map((u) => ({
       level: query.level,
       code: officeCode(placeOf(u), query.level),
-      leader: { ...toPersonDto(u), phone: u.phone, email: u.email },
+      leader: { ...toPersonDto(u), phone: u.phone, email: u.email ?? '' },
     }));
   }
 
@@ -62,7 +62,7 @@ export class OfficesController {
     return chain.map((o) => ({
       level: o.level,
       code: o.code,
-      leader: o.leader ? { ...toPersonDto(o.leader), phone: o.leader.phone, email: o.leader.email } : null,
+      leader: o.leader ? { ...toPersonDto(o.leader), phone: o.leader.phone, email: o.leader.email ?? '' } : null,
     }));
   }
 }

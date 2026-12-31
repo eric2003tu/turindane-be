@@ -155,7 +155,9 @@ model mixin Located {
 model User {
   id                String      @id @onCreate(uuid(7))
   name              String
-  email             String      @unique
+  /// Residents may join with a phone number only. Leaders, institution staff and administrators always have an email.
+  email             String?     @unique
+  /// Kept as +2507XXXXXXXX for accounts made since phone sign-in; older ones as they were typed.
   phone             String
   passwordHash      String
   role              Role
@@ -177,6 +179,7 @@ model User {
 
   @@index([role, leaderLevel])
   @@index([institutionId])
+  @@index([phone])
 }
 
 model Institution {
@@ -554,6 +557,21 @@ model RevokedTokenFamily {
   expiresAt DateTime
 
   @@index([expiresAt])
+}
+
+/// A code sent by SMS to prove someone holds a phone number. Only the newest one for a number works.
+model PhoneCode {
+  id        String    @id @onCreate(uuid(7))
+  phone     String
+  /// SHA-256 of the number and the code: the code itself is never stored.
+  codeHash  String
+  /// Wrong codes typed against it; it stops working after five.
+  attempts  Int       @default(0)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now()) @onCreate(now())
+
+  @@index([phone])
 }
 
 model PasswordReset {

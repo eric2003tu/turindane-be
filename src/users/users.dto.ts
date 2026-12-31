@@ -25,7 +25,7 @@ export class PreferencesDto {
 export class UserDto {
   @ApiProperty() id: string;
   @ApiProperty() name: string;
-  @ApiProperty() email: string;
+  @ApiPropertyOptional({ description: 'Missing for a resident who joined with a phone number only' }) email?: string;
   @ApiProperty() phone: string;
   @ApiProperty({ enum: ROLE_IDS }) role: Role;
   @ApiProperty({ type: PlaceResponseDto }) place: PlaceResponseDto;

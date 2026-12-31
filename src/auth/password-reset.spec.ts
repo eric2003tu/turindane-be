@@ -26,7 +26,7 @@ function setup({ account = true, perHour = 3 } = {}) {
   const mail = { configured: true, send: vi.fn(() => Promise.resolve(true)) };
   const stored = new Map<string, unknown>();
   const cache = { get: (key: string) => Promise.resolve(stored.get(key)), set: (key: string, value: unknown) => Promise.resolve(void stored.set(key, value)) };
-  const auth = new AuthService(db as never, users as never, {} as never, {} as never, audit as never, config as never, {} as never, mail as never, cache as never);
+  const auth = new AuthService(db as never, users as never, {} as never, {} as never, audit as never, config as never, {} as never, mail as never, cache as never, {} as never, { available: false } as never);
   return { auth, users, mail, created, cancelled };
 }
 
@@ -43,7 +43,7 @@ const refusal = (promise: Promise<unknown>) =>
 describe('forgot password', () => {
   it('never puts the link in the answer, and emails it to the address alone', async () => {
     const { auth, mail, created } = setup();
-    expect(await auth.forgotPassword('Aline@Example.rw', 'rw')).toEqual({ message: MESSAGE, linksLeft: 2, availableAt: null });
+    expect(await auth.forgotPassword({ email: 'Aline@Example.rw', language: 'rw' })).toEqual({ message: MESSAGE, linksLeft: 2, availableAt: null });
     await settle();
 
     expect(mail.send).toHaveBeenCalledTimes(1);
@@ -58,7 +58,7 @@ describe('forgot password', () => {
 
   it('gives the same answer for an address with no account, and sends nothing', async () => {
     const { auth, mail, created } = setup({ account: false });
-    expect(await auth.forgotPassword('nobody@example.rw')).toEqual({ message: MESSAGE, linksLeft: 2, availableAt: null });
+    expect(await auth.forgotPassword({ email: 'nobody@example.rw' })).toEqual({ message: MESSAGE, linksLeft: 2, availableAt: null });
     await settle();
     expect(mail.send).not.toHaveBeenCalled();
     expect(created).toEqual([]);
@@ -66,20 +66,20 @@ describe('forgot password', () => {
 
   it('cancels the links sent before, so only the newest works', async () => {
     const { auth, cancelled } = setup();
-    await auth.forgotPassword('aline@example.rw');
+    await auth.forgotPassword({ email: 'aline@example.rw' });
     await settle();
     expect(cancelled).toEqual([{ usedAt: expect.any(Date) }]);
   });
 
   it('allows three links an hour per address, then says when the next one can be asked for', async () => {
     const { auth, mail } = setup();
-    expect((await auth.forgotPassword('aline@example.rw')).linksLeft).toBe(2);
-    expect((await auth.forgotPassword('ALINE@example.rw ')).linksLeft).toBe(1);
-    const last = await auth.forgotPassword('aline@example.rw');
+    expect((await auth.forgotPassword({ email: 'aline@example.rw' })).linksLeft).toBe(2);
+    expect((await auth.forgotPassword({ email: 'ALINE@example.rw ' })).linksLeft).toBe(1);
+    const last = await auth.forgotPassword({ email: 'aline@example.rw' });
     expect(last.linksLeft).toBe(0);
     expect(Date.parse(last.availableAt!)).toBeGreaterThan(Date.now() + 59 * 60_000);
 
-    const refused = await refusal(auth.forgotPassword('aline@example.rw'));
+    const refused = await refusal(auth.forgotPassword({ email: 'aline@example.rw' }));
     expect(refused).toEqual({ status: 429, body: expect.objectContaining({ availableAt: last.availableAt }) });
     await settle();
     expect(mail.send).toHaveBeenCalledTimes(3);
@@ -87,19 +87,19 @@ describe('forgot password', () => {
 
   it('limits an address with no account the same way, so the limit tells nobody who is registered', async () => {
     const { auth } = setup({ account: false });
-    for (const left of [2, 1, 0]) expect((await auth.forgotPassword('nobody@example.rw')).linksLeft).toBe(left);
-    expect(await refusal(auth.forgotPassword('nobody@example.rw'))).toEqual({ status: 429, body: expect.objectContaining({ availableAt: expect.any(String) }) });
+    for (const left of [2, 1, 0]) expect((await auth.forgotPassword({ email: 'nobody@example.rw' })).linksLeft).toBe(left);
+    expect(await refusal(auth.forgotPassword({ email: 'nobody@example.rw' }))).toEqual({ status: 429, body: expect.objectContaining({ availableAt: expect.any(String) }) });
   });
 
   it('counts each address on its own', async () => {
     const { auth } = setup();
-    for (let i = 0; i < 3; i++) await auth.forgotPassword('aline@example.rw');
-    expect((await auth.forgotPassword('kalisa@example.rw')).linksLeft).toBe(2);
+    for (let i = 0; i < 3; i++) await auth.forgotPassword({ email: 'aline@example.rw' });
+    expect((await auth.forgotPassword({ email: 'kalisa@example.rw' })).linksLeft).toBe(2);
   });
 
   it('has no limit when RESET_LINKS_PER_HOUR is 0', async () => {
     const { auth, mail } = setup({ perHour: 0 });
-    for (let i = 0; i < 5; i++) expect(await auth.forgotPassword('aline@example.rw')).toEqual({ message: MESSAGE, linksLeft: null, availableAt: null });
+    for (let i = 0; i < 5; i++) expect(await auth.forgotPassword({ email: 'aline@example.rw' })).toEqual({ message: MESSAGE, linksLeft: null, availableAt: null });
     await settle();
     expect(mail.send).toHaveBeenCalledTimes(5);
   });

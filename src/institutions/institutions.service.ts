@@ -199,7 +199,7 @@ export class InstitutionsService {
       name: u.name,
       title: asOptionalText(u.title),
       phone: u.phone,
-      email: u.email,
+      email: u.email ?? '',
       status: u.status,
       isLeader: inst.leaderId === u.id,
       joinedAt: u.joinedAt.toISOString(),

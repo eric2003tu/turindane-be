@@ -1,13 +1,19 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsEmail, IsIn, IsString, Length, MaxLength, MinLength, ValidateIf, ValidateNested } from 'class-validator';
+import { IsEmail, IsIn, IsString, Length, Matches, MaxLength, MinLength, ValidateIf, ValidateNested } from 'class-validator';
 import { PlaceDto } from '../common/place.dto.js';
 import { LANGUAGES, type Language } from '../translation/mymemory.client.js';
 import { UserDto } from '../users/users.dto.js';
 
+const given = (value: unknown) => value !== undefined && value !== null && value !== '';
+
 export class SignUpDto {
   @ApiProperty({ example: 'Aline Uwase' }) @IsString() @Length(2, 100) name: string;
-  @ApiProperty({ example: 'aline@example.rw' }) @IsEmail() @MaxLength(200) email: string;
+  @ApiPropertyOptional({ example: 'aline@example.rw', description: 'Optional: without it, the phone must be a Rwandan mobile number no other account uses' })
+  @ValidateIf((o: SignUpDto) => given(o.email))
+  @IsEmail()
+  @MaxLength(200)
+  email?: string;
   @ApiProperty({ example: '+250 788 123 456' }) @IsString() @Length(6, 30) phone: string;
   @ApiProperty({ minLength: 8 }) @IsString() @MinLength(8) @MaxLength(200) password: string;
   @ApiProperty({ type: PlaceDto, description: 'Where the person lives: alerts and the feed follow it' })
@@ -16,8 +22,14 @@ export class SignUpDto {
   place: PlaceDto;
 }
 
+/** Signing in with an email, or with a phone number instead. */
 export class SignInDto {
-  @ApiProperty() @IsEmail() @MaxLength(200) email: string;
+  @ApiPropertyOptional({ description: 'The email, or leave it out and give the phone' }) @ValidateIf((o: SignInDto) => !given(o.phone)) @IsEmail() @MaxLength(200) email?: string;
+  @ApiPropertyOptional({ example: '0788 123 456', description: 'A Rwandan mobile number, in place of the email' })
+  @ValidateIf((o: SignInDto) => !given(o.email))
+  @IsString()
+  @Length(6, 30)
+  phone?: string;
   @ApiProperty() @IsString() @MaxLength(200) password: string;
 }
 
@@ -51,7 +63,43 @@ class InLanguageDto {
 }
 
 export class ForgotPasswordDto extends InLanguageDto {
-  @ApiProperty() @IsEmail() @MaxLength(200) email: string;
+  @ApiPropertyOptional({ description: 'The email, or leave it out and give the phone' }) @ValidateIf((o: ForgotPasswordDto) => !given(o.phone)) @IsEmail() @MaxLength(200) email?: string;
+  @ApiPropertyOptional({ example: '0788 123 456', description: 'A Rwandan mobile number: the link goes by SMS' })
+  @ValidateIf((o: ForgotPasswordDto) => !given(o.email))
+  @IsString()
+  @Length(6, 30)
+  phone?: string;
+}
+
+/** Asks for a code by SMS. */
+export class PhoneCodeDto extends InLanguageDto {
+  @ApiProperty({ example: '0788 123 456', description: 'A Rwandan mobile number' }) @IsString() @Length(6, 30) phone: string;
+}
+
+export class PhoneCodeSentDto {
+  @ApiProperty({ example: '+250 ••• ••• 456', description: 'Where the code went, masked' }) sentTo: string;
+  @ApiProperty({ type: String, format: 'date-time' }) expiresAt: string;
+  @ApiProperty({ description: 'Codes this number can still be sent this hour' }) codesLeft: number;
+}
+
+/**
+ * Signs in with a code sent by SMS. With a name and a place, a resident account is made for the number
+ * if none uses it yet: that is how someone who reported without an account gets one.
+ */
+export class PhoneSessionDto {
+  @ApiProperty({ example: '0788 123 456' }) @IsString() @Length(6, 30) phone: string;
+  @ApiProperty({ example: '123456' }) @IsString() @Matches(/^\d{6}$/, { message: 'The code has 6 digits' }) code: string;
+  @ApiPropertyOptional({ example: 'Aline Uwase', description: 'For a new account' }) @ValidateIf((o: PhoneSessionDto) => given(o.name)) @IsString() @Length(2, 100) name?: string;
+  @ApiPropertyOptional({ type: PlaceDto, description: 'For a new account: where the person lives' })
+  @ValidateIf((o: PhoneSessionDto) => given(o.place))
+  @ValidateNested()
+  @Type(() => PlaceDto)
+  place?: PlaceDto;
+}
+
+/** What this server can do, so the pages offer only what works. */
+export class AuthOptionsDto {
+  @ApiProperty({ description: 'Codes by SMS can be sent: phone sign-in with a code, and reporting before having an account' }) phoneCodes: boolean;
 }
 
 export class ResetTokenDto {
@@ -76,6 +124,10 @@ export class TokensDto {
 
 export class SessionDto extends TokensDto {
   @ApiProperty({ type: UserDto }) user: UserDto;
+}
+
+export class PhoneSessionResultDto extends SessionDto {
+  @ApiProperty({ description: 'A new account was made for the number' }) created: boolean;
 }
 
 /** The same answer whether or not an account uses the address. The link only ever goes to the address. */

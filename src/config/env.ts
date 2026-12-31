@@ -77,6 +77,11 @@ export const envSchema = z
      */
     RESET_LINKS_IN_CONSOLE: z.stringbool().default(false),
     /**
+     * No SMS service is connected yet. On a developer's machine, this writes text messages (sign-in codes,
+     * reset links) to the log so the phone flows can be tried. Refused in production.
+     */
+    SMS_CODES_IN_CONSOLE: z.stringbool().default(false),
+    /**
      * Reset links one email address can be sent in an hour, so nobody can fill someone's inbox with them.
      * 0: no limit, for development only.
      */
@@ -100,6 +105,9 @@ export const envSchema = z
     }
     if (env.NODE_ENV === 'production' && env.RESET_LINKS_IN_CONSOLE) {
       ctx.addIssue({ code: 'custom', path: ['RESET_LINKS_IN_CONSOLE'], message: 'Reset links stay out of the logs in production' });
+    }
+    if (env.NODE_ENV === 'production' && env.SMS_CODES_IN_CONSOLE) {
+      ctx.addIssue({ code: 'custom', path: ['SMS_CODES_IN_CONSOLE'], message: 'Text messages stay out of the logs in production' });
     }
     if (env.NODE_ENV === 'production' && env.RESET_LINKS_PER_HOUR === 0) {
       ctx.addIssue({ code: 'custom', path: ['RESET_LINKS_PER_HOUR'], message: 'Reset links need a limit in production' });

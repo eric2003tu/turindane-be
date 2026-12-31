@@ -1,7 +1,7 @@
 import { Body, Controller, Get, HttpCode, Patch, Post } from '@nestjs/common';
 import { CurrentUser, Public } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
-import { Throttle } from '@nestjs/throttler';
+import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -14,16 +14,22 @@ import {
   ApiOperation,
   ApiServiceUnavailableResponse,
   ApiTags,
+  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { AuditEntryDto, AuditQueryDto } from '../audit/audit.dto.js';
 import { AuditService } from '../audit/audit.service.js';
 import { ChangePasswordDto, UpdatePreferencesDto, UpdateProfileDto, UserDto } from '../users/users.dto.js';
 import {
+  AuthOptionsDto,
   ForgotPasswordDto,
   ForgotPasswordResultDto,
   GoogleSignInDto,
   GoogleSignUpDto,
+  PhoneCodeDto,
+  PhoneCodeSentDto,
+  PhoneSessionDto,
+  PhoneSessionResultDto,
   RefreshDto,
   ResetPasswordDto,
   ResetTokenDto,
@@ -46,26 +52,68 @@ const STRICT = { default: { limit: 10, ttl: 60_000 } };
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
+  @Get('options')
+  @Public()
+  @SkipThrottle()
+  @ApiOperation({ summary: 'What sign-in can offer on this server', description: 'Public. phoneCodes is false until an SMS service is connected.' })
+  @ApiOkResponse({ type: AuthOptionsDto })
+  options(): AuthOptionsDto {
+    return this.auth.options();
+  }
+
   @Post('sign-up')
   @Public()
   @Throttle(STRICT)
   @ApiOperation({ summary: 'Creates a resident account and signs in' })
   @ApiCreatedResponse({ type: SessionDto })
-  @ApiConflictResponse({ description: 'An account already uses the email' })
+  @ApiConflictResponse({ description: 'An account already uses the email, or (without an email) the phone number' })
   signUp(@Body() body: SignUpDto) {
     return this.auth.signUp(body);
   }
 
   @Post('sign-in')
-  @ApiOperation({ summary: 'Signs in with email and password; returns an access token and a refresh token' })
+  @ApiOperation({ summary: 'Signs in with an email or a phone number, and the password; returns an access token and a refresh token' })
   @Public()
   @HttpCode(200)
   @Throttle(STRICT)
   @ApiOkResponse({ type: SessionDto })
-  @ApiUnauthorizedResponse({ description: 'Wrong email or password' })
+  @ApiUnauthorizedResponse({ description: 'Wrong email, phone number or password. A number several accounts share signs none of them in.' })
   @ApiForbiddenResponse({ description: 'The account is suspended' })
   signIn(@Body() body: SignInDto) {
     return this.auth.signIn(body);
+  }
+
+  @Post('phone-code')
+  @Public()
+  @HttpCode(202)
+  @Throttle(STRICT)
+  @ApiOperation({
+    summary: 'Sends a six-digit code by SMS to a Rwandan mobile number',
+    description: 'It works for ten minutes; only the newest works. Five codes an hour per number: past that, a 429 whose availableAt says when the next can be asked for.',
+  })
+  @ApiOkResponse({ type: PhoneCodeSentDto })
+  @ApiBadRequestResponse({ description: 'Not a Rwandan mobile number' })
+  @ApiTooManyRequestsResponse()
+  @ApiServiceUnavailableResponse({ description: 'No SMS service is connected' })
+  phoneCode(@Body() body: PhoneCodeDto) {
+    return this.auth.sendPhoneCode(body.phone, body.language);
+  }
+
+  @Post('phone')
+  @Public()
+  @HttpCode(200)
+  @Throttle(STRICT)
+  @ApiOperation({
+    summary: 'Signs in with a code sent by SMS',
+    description: 'With a name and a place, makes a resident account for the number when none uses it. Without them, a right code for a number no account uses is a 404, and the code stays good.',
+  })
+  @ApiOkResponse({ type: PhoneSessionResultDto })
+  @ApiBadRequestResponse({ description: 'The code is wrong, expired or used' })
+  @ApiNotFoundResponse({ description: 'No account uses the number, and no name and place were given' })
+  @ApiConflictResponse({ description: 'Several accounts use the number' })
+  @ApiForbiddenResponse({ description: 'The account is suspended' })
+  phone(@Body() body: PhoneSessionDto) {
+    return this.auth.phoneSession(body);
   }
 
   @Post('google')
@@ -124,13 +172,14 @@ export class AuthController {
   @HttpCode(202)
   @Throttle(STRICT)
   @ApiOperation({
-    summary: 'Starts a password reset: emails a link to the address, if an account uses it',
+    summary: 'Starts a password reset: emails a link to the address, or texts it to the number, if an account uses it',
     description:
       'The answer is the same, and as quick, for every address. The link is never in it. Each address can be sent RESET_LINKS_PER_HOUR links an hour (5 by default), account or not; past that the answer is a 429 whose availableAt says when the next can be asked for.',
   })
   @ApiOkResponse({ type: ForgotPasswordResultDto })
+  @ApiServiceUnavailableResponse({ description: 'A phone number was given, but no SMS service is connected' })
   forgotPassword(@Body() body: ForgotPasswordDto) {
-    return this.auth.forgotPassword(body.email, body.language);
+    return this.auth.forgotPassword(body);
   }
 
   @Post('reset-password/check')
