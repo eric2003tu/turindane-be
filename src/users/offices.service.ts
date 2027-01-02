@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { and, or } from '@prisma/orm-postgres/orm-client';
 import { CacheService } from '../cache/cache.service.js';
-import { LEVELS, levelRank, provinceOf } from '../domain/catalog.js';
+import { LEVELS, levelRank, PRIVATE_FROM_LEVEL, provinceOf } from '../domain/catalog.js';
 import { officeCode } from '../domain/hierarchy.js';
 import type { AdminLevel, Place } from '../domain/types.js';
 import { Database } from '../database/database.service.js';
@@ -94,6 +94,14 @@ export class OfficesService {
   /** The offices above `level` for a place, nearest first. */
   async above(place: Place, level: AdminLevel, orm?: Orm): Promise<Office[]> {
     return (await this.chainFor(place, orm)).filter((o) => levelRank(o.level) > levelRank(level));
+  }
+
+  /**
+   * Where a private report (abuse) goes when no trained team has it: the nearest leader from the sector up.
+   * The village and cell leaders are skipped: they are the likeliest to know the people involved.
+   */
+  async privateOffice(place: Place, orm?: Orm): Promise<Office | undefined> {
+    return (await this.chainFor(place, orm)).find((o) => o.leader && levelRank(o.level) >= levelRank(PRIVATE_FROM_LEVEL));
   }
 
   /**

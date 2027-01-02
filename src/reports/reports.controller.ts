@@ -133,7 +133,7 @@ export class ReportsController {
 
   @Get('map')
   @Public()
-  @ApiOperation({ summary: 'Pins for the map of Rwanda: every public report matching the filters', description: 'Public. A sensitive report has no cell, and its pin is a spot in its sector, not where it happened. Cached.' })
+  @ApiOperation({ summary: 'Pins for the map of Rwanda: every public report matching the filters', description: 'Public. Sensitive reports (theft, assault, a medical emergency…) are left out. Cached.' })
   @ApiOkResponse({ type: MapPinDto, isArray: true })
   map(@Query() query: MapQueryDto): Promise<MapPinDto[]> {
     return this.reports.map(query);
@@ -183,7 +183,7 @@ export class ReportsController {
   @NoSystemLog()
   @Post(':id/views')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Count a view', description: 'Also marks the report as seen, if you follow it.' })
+  @ApiOperation({ summary: 'Count a view', description: 'Also marks the report as seen, if you follow it. Opening a sensitive report, or an anonymous one with its reporter named, is written in the audit log.' })
   @ApiOkResponse({ type: ViewResultDto })
   // Opening reports one after another stays well under this; a script counting views over and over does not.
   @Throttle({ default: { limit: 60, ttl: 60_000 } })

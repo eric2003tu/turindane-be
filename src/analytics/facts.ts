@@ -2,6 +2,7 @@ import { groupBy, unique } from '../common/batch.js';
 import { average, DAY, hoursBetween, inDays, round, windowStart } from '../common/periods.js';
 import { PRIORITIES, PRIORITY_RANK, STATUSES } from '../domain/catalog.js';
 import { isoDay } from '../domain/rwanda.js';
+import type { ResponseTargets } from '../domain/selectors.js';
 import { isOpenStatus, isOverdue, type ReportRow } from '../reports/reports.types.js';
 import type { BreakdownItemDto, PeriodDto, TotalsDto, TrendPointDto } from './analytics.dto.js';
 
@@ -62,7 +63,7 @@ export function periodSummary<T extends Timed>(facts: T[], now: number, days: nu
   };
 }
 
-export function totals(facts: Fact[], targets: { responseHours: number; resolveDays: number }, now: number): TotalsDto {
+export function totals(facts: Fact[], targets: ResponseTargets, now: number): TotalsDto {
   const t: TotalsDto = { all: facts.length, open: 0, overdue: 0, awaiting: 0, critical: 0, resolved: 0, closed: 0, umuganda: 0 };
   for (const f of facts) {
     if (isOpen(f)) t.open++;

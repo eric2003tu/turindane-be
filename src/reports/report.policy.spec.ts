@@ -49,6 +49,21 @@ describe('ReportPolicy', () => {
     expect(seesLocation(person('u_reg', 'institution', { institutionId: 'inst_reg' }), sent)).toBe(false);
   });
 
+  it('shows a private report (abuse) only to its reporter, the leader holding it and the institution on it', () => {
+    const withSector = report({ category: 'abuse', level: 'sector', leaderId: 'u_sector' } as Partial<ReportContext>);
+    expect(policy.view(author, withSector)).toBe(true);
+    expect(policy.view(sectorLeader, withSector)).toBe(true);
+    // The leaders nearest to the people involved, and everyone else, do not see it.
+    expect(policy.view(villageLeader, withSector)).toBe(false);
+    expect(policy.view(cellLeader, withSector)).toBe(false);
+    expect(policy.view(neighbour, withSector)).toBe(false);
+    expect(policy.view(rib, withSector)).toBe(false);
+    const withTeam = report({ category: 'abuse', level: 'sector', leaderId: null, institutionId: 'inst_rib' } as Partial<ReportContext>);
+    expect(policy.view(rib, withTeam)).toBe(true);
+    expect(policy.view(sectorLeader, withTeam)).toBe(false);
+    expect(policy.before(admin, 'view')).toBe(true);
+  });
+
   it('shows a hidden report only to its reporter and the people handling it', () => {
     const hidden = report({ hidden: true, inChargeId: 'inst_rib' });
     expect(policy.view(author, hidden)).toBe(true);
@@ -83,6 +98,15 @@ describe('ReportPolicy', () => {
     expect(policy.takeOver(sectorLeader, fromVillage)).toBe(true);
     // Once the cell has it, the village no longer acts on it.
     expect(policy.setStatus(villageLeader, report({ level: 'cell' }))).toBe(false);
+  });
+
+  it('lets the institution in charge take a report on while it is open, even once a leader started work', () => {
+    const theft = (extra: Partial<ReportContext> = {}) => report({ category: 'theft', inChargeId: 'inst_rib', ...extra });
+    expect(policy.takeCharge(rib, theft())).toBe(true);
+    expect(policy.takeCharge(rib, theft({ status: 'in_progress' }))).toBe(true);
+    expect(policy.takeCharge(rib, theft({ status: 'resolved' }))).toBe(false);
+    expect(policy.takeCharge(rib, theft({ institutionId: 'inst_rib' }))).toBe(false);
+    expect(policy.takeCharge(rib, theft({ inChargeId: 'inst_rtda' }))).toBe(false);
   });
 
   it('keeps reporters from confirming or flagging their own report', () => {

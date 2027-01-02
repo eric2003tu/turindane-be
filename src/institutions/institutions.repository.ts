@@ -9,9 +9,10 @@ import type { Orm } from '../prisma/db.js';
 
 export type InstitutionRow = Scalars<Models.public_Institution>;
 
-/** An institution with the report types it is in charge of, in catalog order. */
+/** An institution with the report types it is in charge of, in catalog order, and how many active staff it has. */
 export interface Institution extends InstitutionRow {
   categories: CategoryId[];
+  staff: number;
 }
 
 const CATALOG_ORDER = CATEGORIES.map((c) => c.id);
@@ -55,7 +56,13 @@ export class InstitutionsRepository {
   }
 
   private async load(orm: Orm): Promise<Institution[]> {
-    const [rows, links] = await Promise.all([orm.Institution.orderBy((i) => i.name.asc()).all(), orm.InstitutionCategory.all()]);
+    const [rows, links, staff] = await Promise.all([
+      orm.Institution.orderBy((i) => i.name.asc()).all(),
+      orm.InstitutionCategory.all(),
+      orm.User.select('institutionId').where({ role: 'institution', status: 'active' }).all(),
+    ]);
+    const team = new Map<string, number>();
+    for (const { institutionId } of staff) if (institutionId) team.set(institutionId, (team.get(institutionId) ?? 0) + 1);
     const byInstitution = new Map<string, Set<CategoryId>>();
     for (const link of links) {
       const set = byInstitution.get(link.institutionId) ?? new Set<CategoryId>();
@@ -64,7 +71,7 @@ export class InstitutionsRepository {
     }
     return rows.map((row) => {
       const mine = byInstitution.get(row.id);
-      return { ...row, categories: CATALOG_ORDER.filter((c) => mine?.has(c)) };
+      return { ...row, categories: CATALOG_ORDER.filter((c) => mine?.has(c)), staff: team.get(row.id) ?? 0 };
     });
   }
 }

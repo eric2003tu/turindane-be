@@ -1,16 +1,17 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { AuthorizationService } from '@nestjs/authorization';
+import { AuditService } from '../audit/audit.service.js';
 import { and, or } from '@prisma/orm-postgres/orm-client';
 import type { AuthUser } from '../auth/auth.types.js';
 import { CacheService } from '../cache/cache.service.js';
 import { unique } from '../common/batch.js';
 import { pageWindow, toPage, type Page } from '../common/pagination.js';
 import { asText } from '../common/text.js';
-import { levelRank, PRIORITY_RANK, provinceOf, SENSITIVE_CATEGORIES } from '../domain/catalog.js';
+import { levelRank, PRIORITIES, PRIORITY_RANK, PRIVATE_CATEGORIES, provinceOf, SENSITIVE_CATEGORIES } from '../domain/catalog.js';
+import { responseMinutes } from '../domain/selectors.js';
 import { officeCode } from '../domain/hierarchy.js';
-import { pinFor } from '../domain/pins.js';
 import { msg, type Text } from '../domain/text.js';
-import type { AdminLevel, Place, Priority } from '../domain/types.js';
+import type { AdminLevel, CategoryId as Category, Place, Priority } from '../domain/types.js';
 import { Database } from '../database/database.service.js';
 import { InstitutionsRepository } from '../institutions/institutions.repository.js';
 import type { Orm } from '../prisma/db.js';
@@ -88,6 +89,7 @@ export class ReportsService {
     private readonly settings: SettingsService,
     private readonly authorization: AuthorizationService,
     private readonly cache: CacheService,
+    private readonly audit: AuditService,
   ) {}
 
   /**
@@ -103,34 +105,29 @@ export class ReportsService {
   map(query: MapQueryDto): Promise<MapPinDto[]> {
     return this.cache.remember('reports', ['map', JSON.stringify(query)], async () => {
       const statuses = query.status ?? ['received', 'in_progress', 'resolved'];
+      // A sensitive report (a theft, an assault, a medical emergency…) is neither pinned nor counted here.
       const rows = await this.db.orm.Report.select('id', 'number', 'title', 'category', 'priority', 'status', 'district', 'sector', 'cell', 'pinX', 'pinY', 'createdAt')
-        .where((r) => and(r.hidden.eq(false), r.status.in(statuses)))
+        .where((r) => and(r.hidden.eq(false), r.status.in(statuses), r.category.notIn(SENSITIVE_CATEGORIES)))
         .with((q) => !!query.category?.length && q.where((r) => r.category.in(query.category!)))
         .with((q) => !!query.district && q.where({ district: query.district! }))
         .with((q) => !!query.sector && q.where({ sector: query.sector! }))
         .orderBy([(r) => r.createdAt.desc(), (r) => r.id.desc()])
         .limit(MAP_LIMIT)
         .all();
-      return rows.map((r) => {
-        // A sensitive report (a theft, an assault, a medical emergency…) names only its sector, as on its public
-        // page: its pin is a spot in the sector that depends on the report alone, never the one the reporter chose.
-        const sensitive = SENSITIVE_CATEGORIES.includes(r.category);
-        const pin = sensitive ? pinFor({ district: r.district, sector: r.sector, cell: '', village: '' }, r.id) : { x: r.pinX, y: r.pinY };
-        return {
-          id: r.id,
-          code: codeOf(r),
-          title: r.title,
-          category: r.category,
-          priority: r.priority,
-          status: r.status,
-          district: r.district,
-          sector: r.sector,
-          cell: sensitive ? undefined : r.cell,
-          x: pin.x,
-          y: pin.y,
-          createdAt: r.createdAt.toISOString(),
-        };
-      });
+      return rows.map((r) => ({
+        id: r.id,
+        code: codeOf(r),
+        title: r.title,
+        category: r.category,
+        priority: r.priority,
+        status: r.status,
+        district: r.district,
+        sector: r.sector,
+        cell: r.cell,
+        x: r.pinX,
+        y: r.pinY,
+        createdAt: r.createdAt.toISOString(),
+      }));
     });
   }
 
@@ -241,10 +238,30 @@ export class ReportsService {
   /** Counts a view, and remembers when a follower last looked, so their list shows what is new. */
   async view(actor: AuthUser, id: string): Promise<ViewResultDto> {
     const report = await this.workflow.load(actor, id);
+    await this.logPrivateView(actor, report);
     const client = this.db.client;
     await client.execute(client.raw.sql`UPDATE "Report" SET "views" = "views" + 1 WHERE "id" = ${id}`.affectedCount().build());
     await this.db.orm.ReportFollower.where({ reportId: id, userId: actor.id }).updateAll({ seenAt: new Date() });
     return { views: report.views + 1 };
+  }
+
+  /**
+   * Opening a sensitive report, or an anonymous one with its reporter's name (administrators), is written in
+   * the audit log, so who looked is on record. Once per person and report every half hour, so coming back
+   * to the page or refreshing it does not fill the log.
+   */
+  private async logPrivateView(actor: AuthUser, report: ReportContext): Promise<void> {
+    if (actor.id === report.authorId) return;
+    const sensitive = SENSITIVE_CATEGORIES.includes(report.category);
+    const named = report.anonymous && !!report.authorId && showsAuthor(report, actor);
+    if (!sensitive && !named) return;
+    const key = `private-view:${actor.id}:${report.id}`;
+    if (await this.cache.get<boolean>(key)) return;
+    await this.cache.set(key, true, 30 * 60_000);
+    const target = msg('{code} · {title}', { code: codeOf(report), title: report.title });
+    const href = `/admin/reports/${report.id}`;
+    if (sensitive) await this.audit.record({ actorId: actor.id, area: 'reports', action: msg('Opened a sensitive report'), target, href, detail: msg('{category}', { category: report.category }) });
+    if (named) await this.audit.record({ actorId: actor.id, area: 'reports', action: msg('Saw who sent an anonymous report'), target, href });
   }
 
   /** Institutions' requests to the offices for news on a report, newest first, each with the offices asked. */
@@ -335,10 +352,12 @@ export class ReportsService {
     const follows = await orm.ReportFollower.select('reportId', 'seenAt').where({ userId: actor.id }).limit(ReportsService.FOLLOWING_LIMIT).all();
     if (follows.length === 0) return [];
     const ids = follows.map((f) => f.reportId);
+    const seesPrivate = await this.privateAccess(actor);
     const [rows, events] = await Promise.all([
       orm.Report.where((r) => r.id.in(ids))
         // A report taken off the public list stays visible to its author and administrators only.
         .with((q) => actor.role !== 'admin' && q.where((r) => or(r.hidden.eq(false), r.authorId.eq(actor.id))))
+        .with((q) => actor.role !== 'admin' && q.where((r) => or(r.category.notIn(PRIVATE_CATEGORIES), r.authorId.eq(actor.id), r.leaderId.eq(actor.id), ...seesPrivate(r))))
         .orderBy([(r) => r.updatedAt.desc(), (r) => r.id.desc()])
         .all(),
       orm.ReportEvent.select('reportId', 'kind', 'label', 'byId', 'at')
@@ -366,7 +385,8 @@ export class ReportsService {
     return this.cache.remember('reports', ['public', ref.trim().toUpperCase()], async () => {
       const orm = this.db.orm;
       const r = await orm.Report.where(byRef(ref)).first();
-      if (!r || r.hidden) throw new NotFoundException('Report not found');
+      // A private report (abuse) has no public page at all.
+      if (!r || r.hidden || PRIVATE_CATEGORIES.includes(r.category)) throw new NotFoundException('Report not found');
       const sensitive = SENSITIVE_CATEGORIES.includes(r.category);
       const [photos, events, institution, [counts]] = await Promise.all([
         sensitive ? Promise.resolve([]) : orm.ReportPhoto.where({ reportId: r.id }).orderBy([(p) => p.at.asc(), (p) => p.id.asc()]).all(),
@@ -673,6 +693,17 @@ export class ReportsService {
     }, 30_000);
   }
 
+  /**
+   * What else lets someone see a private report (abuse) besides sending it or holding it as a leader: working
+   * for the institution it was handed to, or for the one in charge of its type. For report queries' or().
+   */
+  private async privateAccess(actor: AuthUser) {
+    const institutionId = actor.role === 'institution' ? actor.institutionId : null;
+    const types = institutionId ? (await this.institutions.categoriesOf(institutionId)).filter((c) => PRIVATE_CATEGORIES.includes(c)) : [];
+    type Row = { institutionId: { eq(value: string): unknown }; category: { in(values: Category[]): unknown } };
+    return <R extends Row>(r: R) => [...(institutionId ? [r.institutionId.eq(institutionId)] : []), ...(types.length ? [r.category.in(types)] : [])] as ReturnType<R['institutionId']['eq']>[];
+  }
+
   /** The reports a scope and filters pick out, as a query to page, count or group. Null when none can match. */
   private async matching(actor: AuthUser, query: ReportsQueryDto) {
     const orm = this.db.orm;
@@ -689,6 +720,7 @@ export class ReportsService {
       : undefined;
     if (unanswered && unanswered.length === 0) return null;
     const targets = query.overdue ? await this.settings.get() : undefined;
+    const seesPrivate = await this.privateAccess(actor);
     const now = Date.now();
     const code = query.q?.match(/^TR-?(\d+)$/i);
     const leaderUnit = actor.leaderLevel ? unitOf(placeOf(actor), actor.leaderLevel) : {};
@@ -702,6 +734,8 @@ export class ReportsService {
       orm.Report
         // Scope: whose reports these are.
         .with((q) => scope === 'all' && actor.role !== 'admin' && q.where((r) => or(r.hidden.eq(false), r.authorId.eq(actor.id))))
+        // Private reports (abuse), in every scope: their reporter, the leader holding one, the institution on it.
+        .with((q) => actor.role !== 'admin' && q.where((r) => or(r.category.notIn(PRIVATE_CATEGORIES), r.authorId.eq(actor.id), r.leaderId.eq(actor.id), ...seesPrivate(r))))
         .with((q) => scope === 'mine' && q.where({ authorId: actor.id }))
         .with((q) => scope === 'following' && q.where((r) => r.id.in(followed)))
         .with((q) => (scope === 'area' || scope === 'handling') && q.where(leaderUnit))
@@ -750,7 +784,11 @@ export class ReportsService {
                 or(r.status.eq('received'), r.status.eq('in_progress')),
                 or(
                   r.createdAt.lt(new Date(now - targets!.resolveDays * DAY)),
-                  and(r.status.eq('received'), r.firstResponseAt.isNull(), r.createdAt.lt(new Date(now - targets!.responseHours * HOUR))),
+                  and(
+                    r.status.eq('received'),
+                    r.firstResponseAt.isNull(),
+                    or(...PRIORITIES.map(({ id }) => and(r.priority.eq(id), r.createdAt.lt(new Date(now - responseMinutes(targets!, id) * 60_000))))),
+                  ),
                 ),
               ),
             ),

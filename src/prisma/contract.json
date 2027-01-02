@@ -274,6 +274,10 @@
               {
                 "name": "other",
                 "value": "other"
+              },
+              {
+                "name": "abuse",
+                "value": "abuse"
               }
             ]
           },
@@ -3902,7 +3906,35 @@
                   "kind": "scalar"
                 }
               },
+              "responseCritical": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "responseHigh": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "responseHours": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "responseLow": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "responseMedium": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/int4@1",
@@ -3951,8 +3983,20 @@
                 "resolveDays": {
                   "column": "resolveDays"
                 },
+                "responseCritical": {
+                  "column": "responseCritical"
+                },
+                "responseHigh": {
+                  "column": "responseHigh"
+                },
                 "responseHours": {
                   "column": "responseHours"
+                },
+                "responseLow": {
+                  "column": "responseLow"
+                },
+                "responseMedium": {
+                  "column": "responseMedium"
                 },
                 "smsAlerts": {
                   "column": "smsAlerts"
@@ -5204,8 +5248,8 @@
             "InstitutionCategory": {
               "checks": [
                 {
-                  "expression": "\"category\" IN ('theft', 'burglary', 'assault', 'vandalism', 'suspicious', 'traffic', 'road', 'lighting', 'water', 'fire', 'medical', 'security', 'disaster', 'noise', 'other')",
-                  "name": "InstitutionCategory_category_check_23aa1302",
+                  "expression": "\"category\" IN ('theft', 'burglary', 'assault', 'vandalism', 'suspicious', 'traffic', 'road', 'lighting', 'water', 'fire', 'medical', 'security', 'disaster', 'noise', 'other', 'abuse')",
+                  "name": "InstitutionCategory_category_check_8a60dc31",
                   "prefix": "InstitutionCategory_category_check"
                 }
               ],
@@ -6265,8 +6309,8 @@
             "Report": {
               "checks": [
                 {
-                  "expression": "\"category\" IN ('theft', 'burglary', 'assault', 'vandalism', 'suspicious', 'traffic', 'road', 'lighting', 'water', 'fire', 'medical', 'security', 'disaster', 'noise', 'other')",
-                  "name": "Report_category_check_23aa1302",
+                  "expression": "\"category\" IN ('theft', 'burglary', 'assault', 'vandalism', 'suspicious', 'traffic', 'road', 'lighting', 'water', 'fire', 'medical', 'security', 'disaster', 'noise', 'other', 'abuse')",
+                  "name": "Report_category_check_8a60dc31",
                   "prefix": "Report_category_check"
                 },
                 {
@@ -7520,14 +7564,19 @@
             "Settings": {
               "checks": [
                 {
-                  "expression": "array_remove(\"disabledCategories\", NULL) <@ '{\"theft\",\"burglary\",\"assault\",\"vandalism\",\"suspicious\",\"traffic\",\"road\",\"lighting\",\"water\",\"fire\",\"medical\",\"security\",\"disaster\",\"noise\",\"other\"}'",
-                  "name": "Settings_disabledCategories_check_a7c65039",
+                  "expression": "array_remove(\"disabledCategories\", NULL) <@ '{\"theft\",\"burglary\",\"assault\",\"vandalism\",\"suspicious\",\"traffic\",\"road\",\"lighting\",\"water\",\"fire\",\"medical\",\"security\",\"disaster\",\"noise\",\"other\",\"abuse\"}'",
+                  "name": "Settings_disabledCategories_check_3d1975d0",
                   "prefix": "Settings_disabledCategories_check"
                 },
                 {
                   "expression": "array_position(\"disabledCategories\", NULL) IS NULL",
                   "name": "Settings_disabledCategories_elem_not_null_e604912b",
                   "prefix": "Settings_disabledCategories_elem_not_null"
+                },
+                {
+                  "expression": "\"responseCritical\" > 0 AND \"responseHigh\" > 0 AND \"responseMedium\" > 0 AND \"responseLow\" > 0",
+                  "name": "settings_response_targets_positive_35528c36",
+                  "prefix": "settings_response_targets_positive"
                 },
                 {
                   "expression": "\"id\" = 'platform'",
@@ -7585,9 +7634,49 @@
                   "dataType": "pg/int4",
                   "nullable": false
                 },
+                "responseCritical": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 30
+                  },
+                  "nullable": false
+                },
+                "responseHigh": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 240
+                  },
+                  "nullable": false
+                },
                 "responseHours": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 24
+                  },
+                  "nullable": false
+                },
+                "responseLow": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 4320
+                  },
+                  "nullable": false
+                },
+                "responseMedium": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 1440
+                  },
                   "nullable": false
                 },
                 "smsAlerts": {
@@ -8036,7 +8125,8 @@
                 "security",
                 "disaster",
                 "noise",
-                "other"
+                "other",
+                "abuse"
               ]
             },
             "EventKind": {
@@ -8134,7 +8224,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "6c5848ea6dfea7c0d05491481ffb8cb16301d64a29fa36a2565ae94f78a3ddd4"
+    "storageHash": "dd023fb10b67c96ecc975c97dbd1d73ffb77e0454fdf5cd1e9bab42e67ef32d3"
   },
   "execution": {
     "executionHash": "d372e9346b975e369dc51ee159042cf6c8992a5877d6c2e53d2a39f21ac9ccd2",

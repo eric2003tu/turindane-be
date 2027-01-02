@@ -1,7 +1,7 @@
 import { Policy, type PolicyBefore } from '@nestjs/authorization';
 import type { AuthUser } from '../auth/auth.types.js';
 import { placeOf } from '../common/place.dto.js';
-import { levelAbove, levelRank } from '../domain/catalog.js';
+import { levelAbove, levelRank, PRIVATE_CATEGORIES } from '../domain/catalog.js';
 import { sameUnit } from '../domain/hierarchy.js';
 import { UMUGANDA_CATEGORIES } from '../domain/rwanda.js';
 import { isOpenStatus, isUntouched, type ReportContext } from './reports.types.js';
@@ -40,8 +40,12 @@ export class ReportPolicy implements PolicyBefore<AuthUser> {
     if (user?.role === 'admin' && !NOT_FOR_ADMINS.has(ability)) return true;
   }
 
-  /** Reports are public, except one an administrator took off the list: its reporter and the people handling it still see it. */
+  /**
+   * Reports are public, except one an administrator took off the list: its reporter and the people handling it
+   * still see it. A private one (abuse) only its reporter, the one leader holding it and the institution on it.
+   */
   view(user: AuthUser, r: ReportContext) {
+    if (PRIVATE_CATEGORIES.includes(r.category)) return isAuthor(user, r) || r.leaderId === user.id || assignedToTeam(user, r) || inCharge(user, r);
     return !r.hidden || isAuthor(user, r) || covers(user, r) || assignedToTeam(user, r) || inCharge(user, r);
   }
 
@@ -80,9 +84,12 @@ export class ReportPolicy implements PolicyBefore<AuthUser> {
     return covers(user, r) && levelRank(user.leaderLevel!) > levelRank(r.level) && isOpenStatus(r.status);
   }
 
-  /** The institution in charge of its type starts work without waiting for a leader to hand it over. */
+  /**
+   * The institution in charge of its type takes it on without waiting for a leader to hand it over, also
+   * once a leader has started work on it: the team then carries on, and gets the credit.
+   */
   takeCharge(user: AuthUser, r: ReportContext) {
-    return inCharge(user, r) && !assignedToTeam(user, r) && r.status === 'received';
+    return inCharge(user, r) && !assignedToTeam(user, r) && isOpenStatus(r.status);
   }
 
   /** The team it was handed to gives it to one of its members. */

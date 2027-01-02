@@ -3,13 +3,12 @@ import type { AuthUser } from '../auth/auth.types.js';
 import { newId } from '../common/batch.js';
 import { placeOf } from '../common/place.dto.js';
 import { storeText } from '../common/text.js';
-import { levelAbove } from '../domain/catalog.js';
 import { officeCode } from '../domain/hierarchy.js';
 import { reportHref } from '../domain/selectors.js';
 import { msg } from '../domain/text.js';
 import { InstitutionsRepository } from '../institutions/institutions.repository.js';
 import { OfficesService } from '../users/offices.service.js';
-import { ReportWorkflow } from './report-workflow.service.js';
+import { ReportWorkflow, STATUS_LABEL } from './report-workflow.service.js';
 import type { AssignDto, EscalateDto, NoteDto, ReportDetailDto, RequiredNoteDto, UpdateRequestDto } from './reports.dto.js';
 import { ReportsService } from './reports.service.js';
 
@@ -28,6 +27,8 @@ export class ReportHandlingService {
     await this.workflow.run(actor, id, 'escalate', async (w) => {
       const inst = await this.institutions.findById(institutionId, w.orm);
       if (!inst) throw new BadRequestException('No institution has that id');
+      // Nobody would see it there: the report stays with the leader rather than go to an empty inbox.
+      if (inst.staff === 0) throw new BadRequestException('This institution has nobody on Turindane yet. Keep the report, or hand it to another institution.');
       const r = w.report;
       // Another institution's team takes over, so whoever had it before no longer does.
       if (r.institutionId !== institutionId) w.set({ assigneeId: null });
@@ -56,13 +57,15 @@ export class ReportHandlingService {
   async escalateUp(actor: AuthUser, id: string, { note }: RequiredNoteDto): Promise<ReportDetailDto> {
     await this.workflow.run(actor, id, 'escalateUp', async (w) => {
       const r = w.report;
-      const next = levelAbove(r.level)!;
-      const leader = await this.offices.leaderOf(placeOf(r), next, w.orm);
-      const office = officeCode(placeOf(r), next);
-      w.set({ level: next, leaderId: leader?.id ?? null });
+      // An office with nobody on Turindane is skipped: the report goes to the nearest leader above.
+      const next = (await this.offices.above(placeOf(r), r.level, w.orm)).find((o) => o.leader);
+      if (!next?.leader) throw new BadRequestException('No office above yours has a leader on Turindane yet.');
+      const leader = next.leader;
+      const office = officeCode(placeOf(r), next.level);
+      w.set({ level: next.level, leaderId: leader.id });
       w.event('escalated', msg('Escalated to {office}', { office }), note);
       w.audit(msg('Escalated a report'), msg('Escalated to {office}', { office }));
-      w.notify(leader?.id, msg('{code} was escalated to you', { code: w.code }), w.codeTitle);
+      w.notify(leader.id, msg('{code} was escalated to you', { code: w.code }), w.codeTitle);
       w.notify(r.authorId, msg('{code} moved up to {office}', { code: w.code, office }), msg('A higher office is now handling your report.'));
     });
     return this.reports.detail(actor, id);
@@ -87,8 +90,12 @@ export class ReportHandlingService {
       const inst = (await this.institutions.findById(actor.institutionId!, w.orm))!;
       const r = w.report;
       w.set({ institutionId: inst.id, assigneeId: actor.id });
-      if (r.status === 'received') w.set({ status: 'in_progress' });
       w.event('assigned', msg('{name} took charge of the report', { name: inst.name }));
+      // Work starts with it: the timeline says so, and the progress bar dates the step from it.
+      if (r.status === 'received') {
+        w.set({ status: 'in_progress' });
+        w.event('status', STATUS_LABEL.in_progress);
+      }
       w.audit(msg('Took charge of a report'), inst.name);
       w.notify(r.leaderId, msg('{name} took charge of {code}', { name: inst.shortName, code: w.code }), w.codeTitle);
       w.notify(r.authorId, msg('{code} was sent to {name}', { code: w.code, name: inst.shortName }), msg('{name} will handle your report.', { name: inst.name }));

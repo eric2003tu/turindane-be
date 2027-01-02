@@ -18,7 +18,10 @@ export const DEFAULT_SETTINGS: Settings = {
   smsAlerts: true,
   emailDigest: true,
   disabledCategories: [],
-  responseHours: 24,
+  responseCritical: 30,
+  responseHigh: 4 * 60,
+  responseMedium: 24 * 60,
+  responseLow: 3 * 24 * 60,
   resolveDays: 14,
 };
 
@@ -30,7 +33,10 @@ const SETTING_LABEL: Record<keyof Settings, string> = {
   smsAlerts: 'SMS for critical alerts',
   emailDigest: 'Weekly email digest',
   disabledCategories: 'Categories',
-  responseHours: 'First response within',
+  responseCritical: 'First response within, critical',
+  responseHigh: 'First response within, high',
+  responseMedium: 'First response within, medium',
+  responseLow: 'First response within, low',
   resolveDays: 'Resolved within',
 };
 
@@ -54,7 +60,10 @@ export class SettingsService {
         smsAlerts: row.smsAlerts,
         emailDigest: row.emailDigest,
         disabledCategories: [...row.disabledCategories],
-        responseHours: row.responseHours,
+        responseCritical: row.responseCritical,
+        responseHigh: row.responseHigh,
+        responseMedium: row.responseMedium,
+        responseLow: row.responseLow,
         resolveDays: row.resolveDays,
       };
     });

@@ -65,6 +65,7 @@ enum Category {
   disaster   = "disaster"
   noise      = "noise"
   other      = "other"
+  abuse      = "abuse"
 }
 
 enum PhotoStage {
@@ -520,14 +521,21 @@ model Settings {
   smsAlerts               Boolean
   emailDigest             Boolean
   disabledCategories      Category[]
-  /// Hours an open report may wait for its first response before it counts as overdue.
-  responseHours           Int
+  /// No longer read: the targets below replaced it. Kept, with a default, while an older API still writes it.
+  responseHours           Int        @default(24)
+  /// Minutes a report may wait for its first response before it counts as overdue, by priority. A critical
+  /// report still waiting after its time moves up to the next leader.
+  responseCritical        Int        @default(30)
+  responseHigh            Int        @default(240)
+  responseMedium          Int        @default(1440)
+  responseLow             Int        @default(4320)
   /// Days an open report may stay open before it counts as overdue.
   resolveDays             Int
   updatedAt               temporal.UpdatedAt
 
   @@check(expression: sql`"id" = 'platform'`, name: "settings_single_row")
   @@check(expression: sql`"responseHours" > 0 AND "resolveDays" > 0`, name: "settings_targets_positive")
+  @@check(expression: sql`"responseCritical" > 0 AND "responseHigh" > 0 AND "responseMedium" > 0 AND "responseLow" > 0`, name: "settings_response_targets_positive")
 }
 
 /* ── Accounts ─────────────────────────────────────────────── */

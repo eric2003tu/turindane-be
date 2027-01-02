@@ -2,7 +2,15 @@
 import { PRIORITY_RANK } from "./catalog.js"
 import { msg, type Text } from "./text.js"
 import { areaMatcher, reportsInArea } from "./hierarchy.js"
-import type { Alert, CategoryId, DemoState, Message, Place, Report, ReportPhoto, Role, Settings, User } from "./types.js"
+import type { Alert, CategoryId, DemoState, Message, Place, Priority, Report, ReportPhoto, Role, Settings, User } from "./types.js"
+
+/** The settings that hold the first-response target of each priority. */
+export const RESPONSE_TARGET = { critical: "responseCritical", high: "responseHigh", medium: "responseMedium", low: "responseLow" } as const satisfies Record<Priority, keyof Settings>
+
+export type ResponseTargets = Pick<Settings, (typeof RESPONSE_TARGET)[Priority] | "resolveDays">
+
+/** Minutes a report of this priority may wait for its first response. */
+export const responseMinutes = (targets: ResponseTargets, priority: Priority) => targets[RESPONSE_TARGET[priority]]
 
 export function reportHref(role: Role, id: string) {
   switch (role) {
@@ -126,13 +134,13 @@ export function firstResponseHours(r: Report): number | null {
 
 /**
  * An open report past the platform's response targets: open longer than the days allowed to resolve, or
- * still waiting for its first response after the hours allowed.
+ * still waiting for its first response after the time allowed for its priority.
  */
-export function isOverdue(r: Report, targets: Pick<Settings, "responseHours" | "resolveDays">, now: number) {
+export function isOverdue(r: Report, targets: ResponseTargets, now: number) {
   if (!isOpen(r)) return false
   const age = now - new Date(r.createdAt).getTime()
   if (age > targets.resolveDays * 86_400_000) return true
-  return isUntouched(r) && age > targets.responseHours * 3_600_000
+  return isUntouched(r) && age > responseMinutes(targets, r.priority) * 60_000
 }
 
 export function average(values: (number | null)[]) {

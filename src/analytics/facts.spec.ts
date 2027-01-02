@@ -63,7 +63,10 @@ describe('analytics facts', () => {
       fact({ createdAt: ago(20 * DAY), firstResponseAt: ago(19 * DAY), status: 'in_progress' }), // open past 14 days
       fact({ createdAt: ago(20 * DAY), status: 'closed' }),
     ];
-    expect(totals(facts, { responseHours: 24, resolveDays: 14 }, now)).toMatchObject({ all: 4, open: 3, overdue: 2, closed: 1 });
+    const targets = { responseCritical: 30, responseHigh: 240, responseMedium: 24 * 60, responseLow: 72 * 60, resolveDays: 14 };
+    expect(totals(facts, targets, now)).toMatchObject({ all: 4, open: 3, overdue: 2, closed: 1 });
+    // A critical report is overdue after half an hour, a low one only after three days.
+    expect(totals([fact({ createdAt: ago(HOUR), priority: 'critical' }), fact({ createdAt: ago(30 * HOUR), priority: 'low' })], targets, now).overdue).toBe(1);
   });
 
   it('puts each report on the Kigali day it was sent and resolved', () => {

@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'6c5848ea6dfea7c0d05491481ffb8cb16301d64a29fa36a2565ae94f78a3ddd4'>;
+  StorageHashBase<'dd023fb10b67c96ecc975c97dbd1d73ffb77e0454fdf5cd1e9bab42e67ef32d3'>;
 export type ExecutionHash =
   ExecutionHashBase<'d372e9346b975e369dc51ee159042cf6c8992a5877d6c2e53d2a39f21ac9ccd2'>;
 export type ProfileHash =
@@ -346,7 +346,8 @@ type FieldTypeOverrides = {
             | 'security'
             | 'disaster'
             | 'noise'
-            | 'other';
+            | 'other'
+            | 'abuse';
           readonly input:
             | 'theft'
             | 'burglary'
@@ -362,7 +363,8 @@ type FieldTypeOverrides = {
             | 'security'
             | 'disaster'
             | 'noise'
-            | 'other';
+            | 'other'
+            | 'abuse';
         };
       };
       readonly Message: {
@@ -416,7 +418,8 @@ type FieldTypeOverrides = {
             | 'security'
             | 'disaster'
             | 'noise'
-            | 'other';
+            | 'other'
+            | 'abuse';
           readonly input:
             | 'theft'
             | 'burglary'
@@ -432,7 +435,8 @@ type FieldTypeOverrides = {
             | 'security'
             | 'disaster'
             | 'noise'
-            | 'other';
+            | 'other'
+            | 'abuse';
         };
         readonly level: {
           readonly output: 'village' | 'cell' | 'sector' | 'district' | 'province' | 'country';
@@ -496,7 +500,8 @@ type FieldTypeOverrides = {
             | 'security'
             | 'disaster'
             | 'noise'
-            | 'other';
+            | 'other'
+            | 'abuse';
           readonly input:
             | 'theft'
             | 'burglary'
@@ -512,7 +517,8 @@ type FieldTypeOverrides = {
             | 'security'
             | 'disaster'
             | 'noise'
-            | 'other';
+            | 'other'
+            | 'abuse';
         };
       };
       readonly User: {
@@ -603,7 +609,8 @@ type ColumnTypeOverrides = {
           | 'security'
           | 'disaster'
           | 'noise'
-          | 'other';
+          | 'other'
+          | 'abuse';
         readonly input:
           | 'theft'
           | 'burglary'
@@ -619,7 +626,8 @@ type ColumnTypeOverrides = {
           | 'security'
           | 'disaster'
           | 'noise'
-          | 'other';
+          | 'other'
+          | 'abuse';
       };
     };
     readonly Message: {
@@ -673,7 +681,8 @@ type ColumnTypeOverrides = {
           | 'security'
           | 'disaster'
           | 'noise'
-          | 'other';
+          | 'other'
+          | 'abuse';
         readonly input:
           | 'theft'
           | 'burglary'
@@ -689,7 +698,8 @@ type ColumnTypeOverrides = {
           | 'security'
           | 'disaster'
           | 'noise'
-          | 'other';
+          | 'other'
+          | 'abuse';
       };
       readonly level: {
         readonly output: 'village' | 'cell' | 'sector' | 'district' | 'province' | 'country';
@@ -753,7 +763,8 @@ type ColumnTypeOverrides = {
           | 'security'
           | 'disaster'
           | 'noise'
-          | 'other';
+          | 'other'
+          | 'abuse';
         readonly input:
           | 'theft'
           | 'burglary'
@@ -769,7 +780,8 @@ type ColumnTypeOverrides = {
           | 'security'
           | 'disaster'
           | 'noise'
-          | 'other';
+          | 'other'
+          | 'abuse';
       };
     };
     readonly User: {
@@ -1154,7 +1166,11 @@ export namespace Models {
     id: FieldOutputTypes['public']['Settings']['id'];
     requirePhoto: FieldOutputTypes['public']['Settings']['requirePhoto'];
     resolveDays: FieldOutputTypes['public']['Settings']['resolveDays'];
+    responseCritical: FieldOutputTypes['public']['Settings']['responseCritical'];
+    responseHigh: FieldOutputTypes['public']['Settings']['responseHigh'];
     responseHours: FieldOutputTypes['public']['Settings']['responseHours'];
+    responseLow: FieldOutputTypes['public']['Settings']['responseLow'];
+    responseMedium: FieldOutputTypes['public']['Settings']['responseMedium'];
     smsAlerts: FieldOutputTypes['public']['Settings']['smsAlerts'];
     updatedAt: FieldOutputTypes['public']['Settings']['updatedAt'];
     readonly [RelationKeys]?: never;
@@ -3701,10 +3717,54 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly responseCritical: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 30>;
+                  };
+                  readonly many: false;
+                };
+                readonly responseHigh: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 240>;
+                  };
+                  readonly many: false;
+                };
                 readonly responseHours: {
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
                   readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 24>;
+                  };
+                  readonly many: false;
+                };
+                readonly responseLow: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 4320>;
+                  };
+                  readonly many: false;
+                };
+                readonly responseMedium: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 1440>;
+                  };
                   readonly many: false;
                 };
                 readonly smsAlerts: {
@@ -4074,6 +4134,7 @@ type ContractBase = Omit<
                 'disaster',
                 'noise',
                 'other',
+                'abuse',
               ];
             };
             readonly EventKind: {
@@ -6267,7 +6328,23 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly responseCritical: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly responseHigh: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
               readonly responseHours: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly responseLow: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly responseMedium: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
@@ -6296,7 +6373,11 @@ type ContractBase = Omit<
                 readonly id: { readonly column: 'id' };
                 readonly requirePhoto: { readonly column: 'requirePhoto' };
                 readonly resolveDays: { readonly column: 'resolveDays' };
+                readonly responseCritical: { readonly column: 'responseCritical' };
+                readonly responseHigh: { readonly column: 'responseHigh' };
                 readonly responseHours: { readonly column: 'responseHours' };
+                readonly responseLow: { readonly column: 'responseLow' };
+                readonly responseMedium: { readonly column: 'responseMedium' };
                 readonly smsAlerts: { readonly column: 'smsAlerts' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
               };
@@ -6578,6 +6659,7 @@ type ContractBase = Omit<
               { readonly name: 'disaster'; readonly value: 'disaster' },
               { readonly name: 'noise'; readonly value: 'noise' },
               { readonly name: 'other'; readonly value: 'other' },
+              { readonly name: 'abuse'; readonly value: 'abuse' },
             ];
           };
           readonly EventKind: {
@@ -6711,6 +6793,7 @@ type ContractBase = Omit<
             { readonly name: 'disaster'; readonly value: 'disaster' },
             { readonly name: 'noise'; readonly value: 'noise' },
             { readonly name: 'other'; readonly value: 'other' },
+            { readonly name: 'abuse'; readonly value: 'abuse' },
           ];
           readonly EventKind: readonly [
             { readonly name: 'created'; readonly value: 'created' },

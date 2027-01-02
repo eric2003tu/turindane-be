@@ -17,13 +17,14 @@ export class InstitutionDto {
   @ApiProperty({ example: 'RNP' }) shortName: string;
   @ApiProperty() description: string;
   @ApiProperty({ enum: CATEGORY_IDS, isArray: true, description: 'Report types it is in charge of, in catalog order' }) categories: CategoryId[];
-  @ApiProperty() phone: string;
+  @ApiProperty({ description: 'Its public line; empty when it has none on Turindane' }) phone: string;
   @ApiProperty() email: string;
   @ApiProperty() address: string;
   @ApiProperty({ type: String, isArray: true, description: 'Districts it serves' }) coverage: string[];
   @ApiPropertyOptional() cover?: string;
   @ApiPropertyOptional({ description: 'An uploaded logo; without one the frontend draws the institution’s mark' }) logo?: string;
   @ApiPropertyOptional({ description: 'The staff member leaders and administrators reach it through' }) leaderId?: string;
+  @ApiProperty({ description: 'Active staff accounts. With none, it is not on Turindane yet: nobody there sees its reports.' }) staff: number;
 }
 
 export class NewLeaderDto {
@@ -52,7 +53,7 @@ export class InstitutionInputDto {
   @ApiProperty() @IsString() @Length(2, 120) name: string;
   @ApiProperty({ example: 'RNP' }) @IsString() @Length(2, 20) shortName: string;
   @ApiProperty() @IsString() @Length(10, 1000) description: string;
-  @ApiProperty() @IsString() @Length(3, 40) phone: string;
+  @ApiProperty({ description: 'Empty: no public line' }) @ValidateIf((_, v) => v !== '') @IsString() @Length(3, 40) phone: string;
   @ApiProperty() @IsEmail() @MaxLength(200) email: string;
   @ApiProperty() @IsString() @Length(3, 200) address: string;
   @ApiPropertyOptional({ example: '/photos/kigali-skyline.jpg' }) @ValidateIf(optional) @Matches(IMAGE_PATH, { message: `cover ${IMAGE_PATH_MESSAGE}` }) cover?: string;
@@ -74,7 +75,7 @@ export class InstitutionInputDto {
 /** What an institution's own staff may change. Its report types and leader are the administrators' call. */
 export class InstitutionDetailsDto {
   @ApiPropertyOptional() @ValidateIf(optional) @IsString() @Length(10, 1000) description?: string;
-  @ApiPropertyOptional() @ValidateIf(optional) @IsString() @Length(3, 40) phone?: string;
+  @ApiPropertyOptional({ description: 'Empty: no public line' }) @ValidateIf((_, v) => v !== undefined && v !== '') @IsString() @Length(3, 40) phone?: string;
   @ApiPropertyOptional() @ValidateIf(optional) @IsEmail() @MaxLength(200) email?: string;
   @ApiPropertyOptional() @ValidateIf(optional) @IsString() @Length(3, 200) address?: string;
 }
@@ -105,14 +106,19 @@ export class NewStaffDto {
   @ApiProperty() @IsString() @Length(2, 100) name: string;
   @ApiProperty() @IsEmail() @MaxLength(200) email: string;
   @ApiProperty({ example: '+250 788 123 456' }) @IsString() @Length(6, 30) phone: string;
-  @ApiPropertyOptional({ description: 'Job title' }) @ValidateIf(optional) @IsString() @MaxLength(120) title?: string;
+  @ApiPropertyOptional({ description: 'Job title. Administrators only: it makes replies look official.' }) @ValidateIf(optional) @IsString() @MaxLength(120) title?: string;
   @ApiProperty({ type: PlaceDto }) @ValidateNested() @Type(() => PlaceDto) place: PlaceDto;
 }
 
 export class StaffPatchDto {
   @ApiPropertyOptional() @ValidateIf(optional) @IsString() @Length(2, 100) name?: string;
   @ApiPropertyOptional() @ValidateIf(optional) @IsString() @Length(6, 30) phone?: string;
-  @ApiPropertyOptional({ nullable: true }) @ValidateIf((_, v) => v !== undefined && v !== null) @IsString() @MaxLength(120) title?: string | null;
+  @ApiPropertyOptional({ nullable: true, description: 'Administrators only: it makes replies look official.' })
+  @ValidateIf((_, v) => v !== undefined && v !== null)
+  @IsString()
+  @MaxLength(120)
+  title?: string | null;
+  @ApiPropertyOptional({ enum: ['active', 'suspended'], description: 'Suspend or reinstate them. Not the leader.' }) @ValidateIf(optional) @IsIn(['active', 'suspended']) status?: 'active' | 'suspended';
 }
 
 /** One institution's work in numbers, for the directory. */

@@ -19,7 +19,7 @@ describe('what the seed starts the platform with', () => {
 
   it('keeps the single settings row', () => {
     expect(rows.settings.id).toBe('platform');
-    expect(rows.settings.responseHours).toBeGreaterThan(0);
+    expect(rows.settings.responseCritical).toBeGreaterThan(0);
     expect(rows.settings.resolveDays).toBeGreaterThan(0);
   });
 });

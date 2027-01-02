@@ -14,6 +14,7 @@ export const CATEGORIES: CategoryInfo[] = [
   { id: "theft", label: m("Theft"), description: m("Stolen property, pickpocketing, snatching") },
   { id: "burglary", label: m("Burglary"), description: m("Break-ins at homes, shops or offices") },
   { id: "assault", label: m("Assault"), description: m("Physical violence or threats") },
+  { id: "abuse", label: m("Abuse or violence"), description: m("Domestic or sexual violence, child abuse, exploitation") },
   { id: "suspicious", label: m("Suspicious activity"), description: m("Unusual people, vehicles or behavior") },
   { id: "vandalism", label: m("Vandalism"), description: m("Damage to public or private property") },
   { id: "traffic", label: m("Traffic hazard"), description: m("Dangerous driving, blocked junctions") },
@@ -31,13 +32,29 @@ export const CATEGORIES: CategoryInfo[] = [
 export const CATEGORY_MAP = Object.fromEntries(CATEGORIES.map((c) => [c.id, c])) as Record<CategoryId, CategoryInfo>
 
 /** Emergencies: people are told to call 112 first, and a photo is never required. */
-export const URGENT_CATEGORIES: CategoryId[] = ["fire", "medical", "assault", "security", "disaster"]
+export const URGENT_CATEGORIES: CategoryId[] = ["fire", "medical", "assault", "abuse", "security", "disaster"]
 
 /**
  * Reports whose exact place or photos could expose someone: a victim's home, a patient. Their public page
  * names only the sector and district, and shows no photos and no steps.
  */
-export const SENSITIVE_CATEGORIES: CategoryId[] = ["theft", "burglary", "assault", "suspicious", "medical", "security"]
+export const SENSITIVE_CATEGORIES: CategoryId[] = ["theft", "burglary", "assault", "abuse", "suspicious", "medical", "security"]
+
+/**
+ * Reports that skip the local leaders, who may know the people involved: they go to the institution trained for
+ * them when it has someone on Turindane, else to the nearest leader from the sector up. Only the reporter, the one
+ * leader holding one, that institution and administrators see them; they have no public page.
+ */
+export const PRIVATE_CATEGORIES: CategoryId[] = ["abuse"]
+
+/**
+ * Reports a photo is never required for, whatever the settings say: emergencies, and situations where taking
+ * one could put the reporter in danger (a burglar, a thief, someone acting suspiciously).
+ */
+export const PHOTO_OPTIONAL: CategoryId[] = [...new Set([...URGENT_CATEGORIES, ...SENSITIVE_CATEGORIES])]
+
+/** The lowest office a private report may go to: village and cell leaders are the likeliest to know the people. */
+export const PRIVATE_FROM_LEVEL: AdminLevel = "sector"
 
 /** Most photos one report can hold. */
 export const MAX_REPORT_PHOTOS = 6

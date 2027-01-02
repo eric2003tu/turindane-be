@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PasswordHasher } from '@nestjs/authentication';
 import { AuthorizationService } from '@nestjs/authorization';
 import { and, or } from '@prisma/orm-postgres/orm-client';
@@ -38,6 +38,13 @@ import { InstitutionsRepository, type Institution, type InstitutionRow } from '.
 const CATALOG_ORDER = CATEGORIES.map((c) => c.id);
 const pageOf = (inst: { id: string }) => `/admin/institutions/${inst.id}`;
 
+/**
+ * A job title makes someone's replies look official ("Minister", "Police commander"): only administrators set one.
+ */
+function assertMaySetTitle(actor: AuthUser, title: string | null | undefined) {
+  if (title !== undefined && actor.role !== 'admin') throw new ForbiddenException('Only an administrator sets job titles');
+}
+
 /** An institution's details, as the system logs show them. */
 const INSTITUTION_FIELDS: AuditField<InstitutionRow>[] = [
   { field: 'Name', value: (i) => i.name },
@@ -64,6 +71,7 @@ export function toInstitutionDto(i: Institution): InstitutionDto {
     cover: i.cover ?? undefined,
     logo: i.logo ?? undefined,
     leaderId: i.leaderId ?? undefined,
+    staff: i.staff,
   };
 }
 
@@ -99,24 +107,22 @@ export class InstitutionsService {
   }
 
   /**
-   * Every institution's work in numbers. An institution's reports are those of its types plus any handed to
-   * it, as on its own list. Reports are counted in groups (type × institution × status), so this is three
+   * Every institution's work in numbers. An institution's open reports are those of its types plus any handed
+   * to it, as on its own list; its resolved ones only those its team had: a report a local leader fixed is the
+   * leader's work, not the institution's. Reports are counted in groups (type × institution × status), so this is three
    * small queries whatever the number of reports; cached for a minute.
    */
   figures(): Promise<InstitutionFiguresDto> {
     return this.cache.remember('reports', ['institution-figures'], async () => {
       const orm = this.db.orm;
       const since = new Date(Date.now() - 30 * 24 * 3_600_000);
-      const [all, open, resolved, teams] = await Promise.all([
+      const [all, open, resolved] = await Promise.all([
         this.institutions.all(),
         orm.Report.where((r) => or(r.status.eq('received'), r.status.eq('in_progress')))
           .groupBy('category', 'institutionId', 'status')
           .aggregate((a) => ({ count: a.count() })),
         orm.Report.where((r) => r.resolvedAt.gte(since))
           .groupBy('category', 'institutionId')
-          .aggregate((a) => ({ count: a.count() })),
-        orm.User.where((u) => u.institutionId.isNotNull())
-          .groupBy('institutionId')
           .aggregate((a) => ({ count: a.count() })),
       ]);
       const [leaders, requests] = await Promise.all([
@@ -132,13 +138,13 @@ export class InstitutionsService {
       const askedOf = new Map(requests.map((m) => [m.id, m.toUserId]));
       const answered = new Set(replies.filter((r) => askedOf.get(r.messageId) === r.fromId).map((r) => r.messageId));
       const leaderById = new Map(leaders.map((u) => [u.id, u]));
-      const teamOf = new Map(teams.map((g) => [g.institutionId, Number(g.count)]));
       const ofTypes = new Set(all.flatMap((i) => i.categories));
       const theirs = (inst: Institution) => (g: { category: string; institutionId: string | null }) => g.institutionId === inst.id || inst.categories.includes(g.category as CategoryId);
       const sum = <T extends { count: number | bigint }>(rows: T[]) => rows.reduce((n, g) => n + Number(g.count), 0);
       const handedOpen = open.filter((g) => g.institutionId);
       return {
-        staff: sum(teams),
+        // Active staff, as each institution counts them.
+        staff: all.reduce((n, inst) => n + inst.staff, 0),
         open: sum(open.filter((g) => ofTypes.has(g.category as CategoryId))),
         handed: sum(handedOpen),
         notStarted: sum(handedOpen.filter((g) => g.status === 'received')),
@@ -149,8 +155,8 @@ export class InstitutionsService {
             id: inst.id,
             open: sum(mine),
             handed: sum(mine.filter((g) => g.institutionId === inst.id)),
-            resolved: sum(resolved.filter(theirs(inst))),
-            team: teamOf.get(inst.id) ?? 0,
+            resolved: sum(resolved.filter((g) => g.institutionId === inst.id)),
+            team: inst.staff,
             asked: requests.filter((m) => m.followUpInstitutionId === inst.id).length,
             waiting: requests.filter((m) => m.followUpInstitutionId === inst.id && !answered.has(m.id)).length,
             leader: leader ? toPersonDto(leader) : undefined,
@@ -214,17 +220,28 @@ export class InstitutionsService {
   async addStaff(actor: AuthUser, id: string, input: NewStaffDto): Promise<CreatedUserDto> {
     const inst = await this.require(id);
     await this.authorization.authorize(InstitutionPolicy, 'manageStaff', actor, inst);
+    assertMaySetTitle(actor, input.title);
     const created = await this.people.create(actor, { ...input, role: 'institution', institutionId: id });
     await this.cache.invalidate('institutions', 'reports');
     return created;
   }
 
-  /** Its leader corrects a team member's name, phone or job title. */
+  /**
+   * Its leader corrects a team member's name or phone, or suspends and reinstates them; administrators also set
+   * their job title. The leader's own account is changed by an administrator.
+   */
   async editStaff(actor: AuthUser, id: string, userId: string, patch: StaffPatchDto): Promise<UserDto> {
     const inst = await this.require(id);
     await this.authorization.authorize(InstitutionPolicy, 'manageStaff', actor, inst);
     await this.requireMember(id, userId);
-    return this.people.update(actor, userId, { name: patch.name, phone: patch.phone, title: patch.title });
+    assertMaySetTitle(actor, patch.title);
+    if (patch.status && inst.leaderId === userId) throw new BadRequestException('An administrator changes who leads the institution');
+    let updated: UserDto | undefined;
+    if (patch.name !== undefined || patch.phone !== undefined || patch.title !== undefined) {
+      updated = await this.people.update(actor, userId, { name: patch.name, phone: patch.phone, title: patch.title });
+    }
+    if (patch.status) updated = await this.people.setStatus(actor, userId, patch.status);
+    return updated ?? this.people.get(userId);
   }
 
   /**

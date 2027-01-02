@@ -21,6 +21,7 @@ export type CategoryId =
   | "disaster"
   | "noise"
   | "other"
+  | "abuse"
 
 /** Levels of local government a report climbs, from the village up to the national level. */
 export type AdminLevel = "village" | "cell" | "sector" | "district" | "province" | "country"
@@ -278,8 +279,11 @@ export interface Settings {
   smsAlerts: boolean
   emailDigest: boolean
   disabledCategories: CategoryId[]
-  /** Hours an open report may wait for its first response before it counts as overdue. */
-  responseHours: number
+  /** Minutes a report may wait for its first response before it counts as overdue, by priority. A critical one still waiting then moves up to the next leader. */
+  responseCritical: number
+  responseHigh: number
+  responseMedium: number
+  responseLow: number
   /** Days an open report may stay open before it counts as overdue. */
   resolveDays: number
 }

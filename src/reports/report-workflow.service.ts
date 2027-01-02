@@ -88,7 +88,8 @@ export class ReportWork {
 
   constructor(
     readonly report: ReportContext,
-    readonly actor: AuthUser,
+    /** Null when Turindane makes the change on its own (a scheduled job): no one is named as doing it. */
+    readonly actor: AuthUser | null,
     readonly tx: Tx,
   ) {
     this.before = { ...report };
@@ -114,7 +115,7 @@ export class ReportWork {
 
   /** A step on the report's timeline, by the person acting. */
   event(kind: EventKind, label: Text, note?: string | null) {
-    this.events.push({ id: newId(), reportId: this.report.id, kind, label: storeText(label), byId: this.actor.id, note: note?.trim() || null, at: new Date(this.at.getTime() + this.events.length) });
+    this.events.push({ id: newId(), reportId: this.report.id, kind, label: storeText(label), byId: this.actor?.id ?? null, note: note?.trim() || null, at: new Date(this.at.getTime() + this.events.length) });
   }
 
   /**
@@ -200,6 +201,23 @@ export class ReportWorkflow {
   }
 
   /**
+   * A change Turindane makes on its own, from a scheduled job: no one to check, and no one named as doing it.
+   * The report is locked while the change runs, so it reads what people did meanwhile.
+   */
+  async runAsSystem<T>(id: string, change: (work: ReportWork) => T | Promise<T>): Promise<T> {
+    const result = await this.db.transaction(async (tx) => {
+      const row = await tx.orm.public.Report.where({ id }).forNoKeyUpdate().first();
+      if (!row) throw new NotFoundException('Report not found');
+      const work = new ReportWork(await this.withContext(row), null, tx);
+      const value = await change(work);
+      await this.save(work);
+      return value;
+    });
+    await this.cache.invalidate('reports');
+    return result;
+  }
+
+  /**
    * Like run(), inside a transaction another feature opened, so its change
    * and the report's commit together. The caller drops the reports cache
    * after the commit.
@@ -218,8 +236,8 @@ export class ReportWorkflow {
     const { report, before, tx, actor } = work;
     const orm = tx.orm.public;
     const patch: ReportPatch = { ...work.patch };
-    // The first thing anyone other than the reporter did with it.
-    if (!before.firstResponseAt && work.events.some((e) => e.byId !== report.authorId)) patch.firstResponseAt = work.at;
+    // The first thing anyone other than the reporter did with it. What Turindane does on its own is no response.
+    if (!before.firstResponseAt && work.events.some((e) => e.byId && e.byId !== report.authorId)) patch.firstResponseAt = work.at;
     // resolvedAt follows the status: set when it is marked resolved, cleared when it leaves that status.
     if (patch.status && patch.status !== before.status) patch.resolvedAt = patch.status === 'resolved' ? work.at : null;
     if (work.touch && (Object.keys(patch).length > 0 || work.events.length > 0)) patch.updatedAt = work.at;
@@ -228,11 +246,11 @@ export class ReportWorkflow {
     if (work.audits.length > 0) {
       const fields = await this.fieldChanges(work);
       for (const entry of work.audits) {
-        await this.audit.record({ ...entry, changes: [...fields, ...(entry.changes ?? [])], actorId: actor.id }, orm);
+        await this.audit.record({ ...entry, changes: [...fields, ...(entry.changes ?? [])], actorId: actor?.id ?? null }, orm);
       }
     }
-    for (const entry of work.moderation) await this.moderation.log({ ...entry, actor }, orm);
-    await this.notifications.send(work.notifications, actor.id, tx);
+    if (actor) for (const entry of work.moderation) await this.moderation.log({ ...entry, actor }, orm);
+    await this.notifications.send(work.notifications, actor?.id ?? null, tx);
   }
 
   /** The report's fields before and after the change, with the people and institutions they point at named. */

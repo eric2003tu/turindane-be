@@ -51,18 +51,19 @@ export class UsersRepository {
 
   async create(data: UserCreate, orm: Orm = this.db.orm): Promise<UserRow> {
     const row = await orm.User.create(data);
-    await this.cache.invalidate('users');
+    // Institutions carry how many staff they have.
+    await this.cache.invalidate('users', 'institutions');
     return row;
   }
 
   async update(id: string, data: UserUpdate, orm: Orm = this.db.orm): Promise<UserRow | null> {
     const row = await orm.User.where({ id }).updateFirst(data);
-    await this.cache.invalidate('users');
+    await this.cache.invalidate('users', 'institutions');
     return row;
   }
 
   async delete(id: string, orm: Orm = this.db.orm): Promise<void> {
     await orm.User.where({ id }).deleteFirst();
-    await this.cache.invalidate('users');
+    await this.cache.invalidate('users', 'institutions');
   }
 }

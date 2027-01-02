@@ -113,6 +113,12 @@ export const envSchema = z
     DEMO_RESET_ENABLED: z.stringbool().default(false),
     /** Requests per minute for each user (or IP address before sign-in). */
     RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(300),
+    /**
+     * Moves reports nobody has to the nearest leader, and critical ones nobody answered up the chain, every few
+     * minutes. Unset: on in production only, so a development server on the same database leaves it to production.
+     */
+    REPORT_SWEEP: z.stringbool().optional(),
+    REPORT_SWEEP_SECONDS: z.coerce.number().int().min(5).default(300),
     /** Translates what people write with MyMemory. Off: texts are shown as written. */
     TRANSLATION_ENABLED: z.stringbool().default(true),
     MYMEMORY_URL: z.url().default('https://api.mymemory.translated.net/get'),

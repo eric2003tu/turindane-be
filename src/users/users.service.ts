@@ -148,7 +148,7 @@ export class UsersService {
       );
       return row;
     });
-    await this.cache.invalidate('users');
+    await this.cache.invalidate('users', 'institutions');
     return { user: toUserDto(user), temporaryPassword: temporary };
   }
 
@@ -213,7 +213,7 @@ export class UsersService {
       );
       return row;
     });
-    await this.cache.invalidate('users');
+    await this.cache.invalidate('users', 'institutions');
     // A suspended person is signed out everywhere; their access token stops at its next request.
     if (status === 'suspended') await this.tokens.revokeAll(id);
     return toUserDto(updated);

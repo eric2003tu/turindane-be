@@ -982,6 +982,8 @@ const HISTORY: Record<CategoryId, HistoryItem[]> = {
     item(sample("Illegal dumping of rubbish"), sample("People are dumping bags of rubbish on the empty plot at the corner."), { photos: ["dumpedRubbish"], after: ["rubbishTruck"] }),
     item(sample("Fallen tree across the path"), sample("A tree has fallen across the footpath and people cannot get past."), { photos: ["fallenTree"], update: ["roadCrew"] }),
   ],
+  // Private reports are never part of the sample data.
+  abuse: [],
 }
 
 const LANDMARKS = [
@@ -997,7 +999,7 @@ const LANDMARKS = [
 
 /** How often each type is reported, out of about a hundred. */
 const HOW_OFTEN: Record<CategoryId, number> = {
-  water: 16, road: 16, lighting: 12, theft: 9, other: 8, traffic: 7, burglary: 6, noise: 5, suspicious: 5, disaster: 4, assault: 4, vandalism: 4, medical: 3, fire: 3, security: 2,
+  water: 16, road: 16, lighting: 12, theft: 9, other: 8, traffic: 7, burglary: 6, noise: 5, suspicious: 5, disaster: 4, assault: 4, vandalism: 4, medical: 3, fire: 3, security: 2, abuse: 0,
 }
 
 /** Towns outside Kigali, where more is reported than in the countryside around them. */
@@ -1875,7 +1877,10 @@ export const STARTING_SETTINGS: DemoState["settings"] = {
   smsAlerts: true,
   emailDigest: true,
   disabledCategories: [],
-  responseHours: 24,
+  responseCritical: 30,
+  responseHigh: 4 * 60,
+  responseMedium: 24 * 60,
+  responseLow: 3 * 24 * 60,
   resolveDays: 14,
 }
 

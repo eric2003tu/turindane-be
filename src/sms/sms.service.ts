@@ -24,6 +24,21 @@ export const SMS = {
     fr: 'Turindane : alerte critique dans votre secteur.\n{title}\n{link}',
     rw: 'Turindane: integuza ikomeye mu gace kanyu.\n{title}\n{link}',
   },
+  started: {
+    en: 'Turindane: work has started on your report {code}.\n{link}',
+    fr: 'Turindane : le travail a commencé sur votre signalement {code}.\n{link}',
+    rw: 'Turindane: raporo yawe {code} yatangiye gukorwaho.\n{link}',
+  },
+  resolved: {
+    en: 'Turindane: your report {code} was marked resolved. Tell us if it is really fixed:\n{link}',
+    fr: "Turindane : votre signalement {code} est marqué résolu. Dites-nous si c'est vraiment réglé :\n{link}",
+    rw: 'Turindane: raporo yawe {code} yemejwe ko yakemutse. Tubwire niba koko byakemutse:\n{link}',
+  },
+  closed: {
+    en: 'Turindane: your report {code} was closed. The reason is on its page:\n{link}',
+    fr: 'Turindane : votre signalement {code} a été fermé. La raison est sur sa page :\n{link}',
+    rw: 'Turindane: raporo yawe {code} yafunzwe. Impamvu iri ku rupapuro rwayo:\n{link}',
+  },
 } satisfies Record<string, Record<Language, string>>;
 
 export const smsText = (text: Record<Language, string>, language: Language, params: Record<string, string>) =>
