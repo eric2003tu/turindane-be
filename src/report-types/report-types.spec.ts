@@ -1,4 +1,6 @@
 import { BUILT_IN_CATEGORIES, CATEGORIES, CATEGORY_IDS, CATEGORY_MAP, PHOTO_OPTIONAL, PRIVATE_CATEGORIES, SENSITIVE_CATEGORIES, setCustomTypes, URGENT_CATEGORIES } from '../domain/catalog.js';
+import { institutionAccountEmail } from '../seed/institution-accounts.js';
+import { INSTITUTIONS } from '../seed/demo-data.js';
 import { idFromLabel } from './report-types.service.js';
 
 const added = (id: string, extra: { urgent?: boolean; sensitive?: boolean; group?: string } = {}) => ({
@@ -50,5 +52,21 @@ describe('report types', () => {
     expect(idFromLabel('Illegal dumping')).toBe('illegal-dumping');
     expect(idFromLabel('  Écoles & crèches! ')).toBe('ecoles-creches');
     expect(idFromLabel('!!')).toBe('');
+  });
+});
+
+describe('institution accounts', () => {
+  it('signs each institution in with its short name at example.com, no two alike', () => {
+    expect(institutionAccountEmail('RNP')).toBe('rnp@example.com');
+    expect(institutionAccountEmail('Fire Brigade')).toBe('fire-brigade@example.com');
+    expect(institutionAccountEmail('Rwanda FDA')).toBe('rwanda-fda@example.com');
+    const emails = INSTITUTIONS.map((i) => institutionAccountEmail(i.shortName));
+    expect(new Set(emails).size).toBe(emails.length);
+  });
+
+  it('puts every seeded type under one institution at most, and knows every type it names', () => {
+    const named = INSTITUTIONS.flatMap((i) => i.categories);
+    expect(new Set(named).size).toBe(named.length);
+    expect(named.every((c) => BUILT_IN_CATEGORIES.some((b) => b.id === c))).toBe(true);
   });
 });

@@ -10,7 +10,7 @@ export interface SystemAdmin {
 }
 
 /** Where the account lives until its owner sets their own place on the profile page: central Kigali. */
-const HOME = { province: 'kigali', district: 'Gasabo', sector: 'Kimihurura', cell: 'Rugando', village: 'Gasasa' };
+export const HOME = { province: 'kigali', district: 'Gasabo', sector: 'Kimihurura', cell: 'Rugando', village: 'Gasasa' };
 
 /** Reads the system administrator from the environment. Null when no email is set; an error when a value is wrong. */
 export function systemAdminFrom(env: Record<string, string | undefined>): SystemAdmin | null {
