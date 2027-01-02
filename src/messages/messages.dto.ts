@@ -26,7 +26,7 @@ export class ReplyDto {
 
 export class ReportRefDto {
   @ApiProperty() id: string;
-  @ApiProperty({ example: 'TR-3042' }) code: string;
+  @ApiProperty({ example: 'UW-3042' }) code: string;
   @ApiProperty() title: string;
 }
 
@@ -69,7 +69,7 @@ export class MessageDto {
   @ApiPropertyOptional({ type: PersonDto, description: 'Who wrote it; missing when the account was removed' }) from?: PersonDto;
   @ApiPropertyOptional({ type: PersonDto, description: 'The person it was sent to; missing for an institution’s shared inbox' }) recipient?: PersonDto;
   @ApiPropertyOptional({ type: ReportRefDto }) report?: ReportRefDto;
-  @ApiPropertyOptional({ type: GuestSenderDto, description: 'Set for a message from the public contact form; it cannot be answered in Turindane' }) guest?: GuestSenderDto;
+  @ApiPropertyOptional({ type: GuestSenderDto, description: 'Set for a message from the public contact form; it cannot be answered in Umusanzu Wanjye' }) guest?: GuestSenderDto;
 }
 
 export class ThreadDto extends MessageDto {

@@ -28,7 +28,7 @@ export class ReportHandlingService {
       const inst = await this.institutions.findById(institutionId, w.orm);
       if (!inst) throw new BadRequestException('No institution has that id');
       // Nobody would see it there: the report stays with the leader rather than go to an empty inbox.
-      if (inst.staff === 0) throw new BadRequestException('This institution has nobody on Turindane yet. Keep the report, or hand it to another institution.');
+      if (inst.staff === 0) throw new BadRequestException('This institution has nobody on Umusanzu Wanjye yet. Keep the report, or hand it to another institution.');
       const r = w.report;
       // Another institution's team takes over, so whoever had it before no longer does.
       if (r.institutionId !== institutionId) w.set({ assigneeId: null });
@@ -57,9 +57,9 @@ export class ReportHandlingService {
   async escalateUp(actor: AuthUser, id: string, { note }: RequiredNoteDto): Promise<ReportDetailDto> {
     await this.workflow.run(actor, id, 'escalateUp', async (w) => {
       const r = w.report;
-      // An office with nobody on Turindane is skipped: the report goes to the nearest leader above.
+      // An office with nobody on Umusanzu Wanjye is skipped: the report goes to the nearest leader above.
       const next = (await this.offices.above(placeOf(r), r.level, w.orm)).find((o) => o.leader);
-      if (!next?.leader) throw new BadRequestException('No office above yours has a leader on Turindane yet.');
+      if (!next?.leader) throw new BadRequestException('No office above yours has a leader on Umusanzu Wanjye yet.');
       const leader = next.leader;
       const office = officeCode(placeOf(r), next.level);
       w.set({ level: next.level, leaderId: leader.id });

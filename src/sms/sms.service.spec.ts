@@ -3,7 +3,7 @@ import type { ConfigService } from '@nestjs/config';
 import type { Env } from '../config/env.js';
 import { SMS, SmsService, smsText } from './sms.service.js';
 
-const PINDO = { PINDO_TOKEN: 'test-token', PINDO_SENDER: 'Turindane', PINDO_URL: 'https://pindo.test/v1/sms/', SMS_CODES_IN_CONSOLE: false, SMS_PER_DAY: 300 };
+const PINDO = { PINDO_TOKEN: 'test-token', PINDO_SENDER: 'Umusanzu', PINDO_URL: 'https://pindo.test/v1/sms/', SMS_CODES_IN_CONSOLE: false, SMS_PER_DAY: 300 };
 
 const service = (env: Partial<Record<string, unknown>>) =>
   new SmsService({ get: (key: string) => env[key] } as unknown as ConfigService<Env, true>);
@@ -28,7 +28,7 @@ describe('SmsService with Pindo', () => {
     expect(url).toBe('https://pindo.test/v1/sms/');
     expect(init.method).toBe('POST');
     expect((init.headers as Record<string, string>).authorization).toBe('Bearer test-token');
-    expect(JSON.parse(init.body as string)).toEqual({ to: '+250788123456', text: 'Hello', sender: 'Turindane' });
+    expect(JSON.parse(init.body as string)).toEqual({ to: '+250788123456', text: 'Hello', sender: 'Umusanzu' });
   });
 
   it('answers false, without throwing, when Pindo refuses', async () => {
@@ -85,6 +85,6 @@ describe('SMS texts', () => {
   });
 
   it('fill in their placeholders', () => {
-    expect(smsText(SMS.code, 'rw', { code: '123456' })).toBe('Turindane: kode yawe ni 123456. Imara iminota 10. Ntuzayihe undi muntu.');
+    expect(smsText(SMS.code, 'rw', { code: '123456' })).toBe('Umusanzu Wanjye: kode yawe ni 123456. Imara iminota 10. Ntuzayihe undi muntu.');
   });
 });

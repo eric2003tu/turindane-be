@@ -1,6 +1,6 @@
-# Turindane API
+# Umusanzu Wanjye API
 
-The backend of **Turindane**, a civic-safety platform for Rwanda. Residents report problems in their village; the report goes straight to the office responsible for it, from the cell up to the country, and to the institution in charge of its type (RIB, REG, WASAC, the Fire Brigade…). Nobody has to approve a report first. Leaders send area alerts, plan fixes for Umuganda mornings and answer institutions' requests for news. Administrators run the platform.
+The backend of **Umusanzu Wanjye**, a civic-safety platform for Rwanda. Residents report problems in their village; the report goes straight to the office responsible for it, from the cell up to the country, and to the institution in charge of its type (RIB, REG, WASAC, the Fire Brigade…). Nobody has to approve a report first. Leaders send area alerts, plan fixes for Umuganda mornings and answer institutions' requests for news. Administrators run the platform.
 
 It serves every screen of the frontend, [`neighborhood-fe`](https://github.com/eric2003tu/neighborhood-fe).
 

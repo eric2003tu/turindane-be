@@ -28,9 +28,9 @@ function hash(text: string) {
   return h >>> 0;
 }
 
-/** "TR-3042" → 3042. */
+/** "UW-3042" → 3042. */
 const numberOf = (code: string) => {
-  const n = Number(code.replace(/^TR-/, ''));
+  const n = Number(code.replace(/^(?:UW|TR)-/, ''));
   if (!Number.isInteger(n) || n <= 0) throw new Error(`Report code ${code} has no number`);
   return n;
 };

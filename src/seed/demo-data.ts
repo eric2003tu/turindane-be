@@ -941,7 +941,7 @@ function fromSeed(seed: ReportSeed, users: User[]): Report {
   }))
   return {
     id: seed.id,
-    code: `TR-${seed.code}`,
+    code: `UW-${seed.code}`,
     title: seed.title,
     description: seed.description,
     category: seed.category,
@@ -1039,7 +1039,7 @@ const FEATURED: ReportSeed[] = [
     id: "r09", photos: ["graffitiWall"], code: 3050, title: sample("Graffiti on the community hall"),
     description: sample("Someone sprayed paint all over the front wall of the community hall."),
     category: "vandalism", priority: "low", status: "closed", sector: "Kimironko", cell: "Kibagabaga", village: "Karisimbi",
-    address: sample("Kibagabaga community hall"), author: "u_kevin", hoursAgo: 6 * 24, upvotes: 2, closedWhy: sample("Duplicate of TR-3037, which is already being handled."), closedBy: "u_grace",
+    address: sample("Kibagabaga community hall"), author: "u_kevin", hoursAgo: 6 * 24, upvotes: 2, closedWhy: sample("Duplicate of UW-3037, which is already being handled."), closedBy: "u_grace",
   },
   {
     id: "r10", photos: ["motoNight"], code: 3051, title: sample("Motorbikes racing on KG 17 Ave at night"),
@@ -1360,7 +1360,7 @@ function buildHistory(users: User[]): ReportSeed[] {
 
 /* ── Alerts, inbox, notifications, safety log ───────────────── */
 
-/** "TR-3045 · Title", with the title translated when it is sample text. */
+/** "UW-3045 · Title", with the title translated when it is sample text. */
 export const codeTitle = (code: string, title: string): Text => msg("{code} · {title}", { code, title })
 
 function buildAlerts(): Alert[] {
@@ -1411,7 +1411,7 @@ function buildMessages(): Message[] {
     {
       id: "m1", to: "u_bosco", fromId: "u_patrick", reportId: "r08",
       subject: sample("Break-in on Akintwari street: request for information"),
-      body: sample("Good afternoon. We are following up on TR-3049. Could you share contacts of the neighbours who saw the white car? A short statement from them would help the investigation."),
+      body: sample("Good afternoon. We are following up on UW-3049. Could you share contacts of the neighbours who saw the white car? A short statement from them would help the investigation."),
       createdAt: ago(3), read: false, replies: [],
     },
     {
@@ -1491,29 +1491,29 @@ function buildFollowUps(): Message[] {
     }))
 
   return [
-    ...ask("f1", "r08", "TR-3049", "u_patrick", "inst_rib", 6, sample("How far have you got with the neighbours who saw the white car? Please tell us what the cell and sector know so far."), [
+    ...ask("f1", "r08", "UW-3049", "u_patrick", "inst_rib", 6, sample("How far have you got with the neighbours who saw the white car? Please tell us what the cell and sector know so far."), [
       { level: "cell", to: "u_pacifique", reply: sample("Two neighbours saw the white car. They will come to the cell office on Monday at 9:00 to give statements."), repliedHoursAgo: 4 },
       { level: "sector", to: "u_bosco" },
       { level: "district", to: "u_christine", reply: sample("The district security committee has the case on its list. We will support the sector with night patrols."), repliedHoursAgo: 3 },
     ]),
-    ...ask("f2", "r02", "TR-3043", "u_patrick", "inst_rib", 5, sample("How far is this case? Have more phone snatchings been reported at the bus stop this week?"), [
+    ...ask("f2", "r02", "UW-3043", "u_patrick", "inst_rib", 5, sample("How far is this case? Have more phone snatchings been reported at the bus stop this week?"), [
       { level: "cell", to: "u_pacifique" },
     ]),
-    ...ask("f3", "r25", "TR-3066", "u_alice", "inst_rtda", 30, sample("How far are the plans for the drainage works at Nyabugogo? We need to know what each office has done before we visit the site."), [
+    ...ask("f3", "r25", "UW-3066", "u_alice", "inst_rtda", 30, sample("How far are the plans for the drainage works at Nyabugogo? We need to know what each office has done before we visit the site."), [
       { level: "cell", to: "u_cell_nyarugenge_muhima_nyabugogo", reply: sample("Residents cleared the small drains during umuganda, but the main channel is still too narrow."), repliedHoursAgo: 27 },
       { level: "sector", to: "u_sector_nyarugenge_muhima", reply: sample("We have counted 40 shops that flood. The list is with the district."), repliedHoursAgo: 25 },
       { level: "district", to: "u_district_nyarugenge", reply: sample("The district has asked the City for funds to widen the channel. We are waiting for the decision."), repliedHoursAgo: 22 },
       { level: "province", to: "u_gilbert" },
     ]),
-    ...ask("f4", "r18", "TR-3059", "u_clarisse", "inst_wasac", 20, sample("How far is this? Has anyone checked where the sewage line is blocked?"), [
+    ...ask("f4", "r18", "UW-3059", "u_clarisse", "inst_wasac", 20, sample("How far is this? Has anyone checked where the sewage line is blocked?"), [
       { level: "sector", to: "u_emmanuel" },
       { level: "district", to: "u_district_nyarugenge" },
     ]),
-    ...ask("f5", "r26", "TR-3067", "u_esperance", "inst_minema", 12, sample("How far is the road? We need to know if people can still get through before our engineers arrive."), [
+    ...ask("f5", "r26", "UW-3067", "u_esperance", "inst_minema", 12, sample("How far is the road? We need to know if people can still get through before our engineers arrive."), [
       { level: "district", to: "u_district_musanze", reply: sample("The road is closed. A detour through the neighbouring cell is open for motorbikes and people on foot."), repliedHoursAgo: 9 },
       { level: "province", to: "u_province_north", reply: sample("The province has sent the request for national support. Engineers are expected tomorrow."), repliedHoursAgo: 7 },
     ]),
-    ...ask("f6", "r19", "TR-3060", "u_fabrice", "inst_reg", 3, sample("How far is it on the ground? Is the cable still hanging over the footpath?"), [
+    ...ask("f6", "r19", "UW-3060", "u_fabrice", "inst_reg", 3, sample("How far is it on the ground? Is the cable still hanging over the footpath?"), [
       { level: "cell", to: "u_cell_nyarugenge_kimisagara_kimisagara", reply: sample("The cable is still hanging. We have put a rope barrier under it so people walk around."), repliedHoursAgo: 2 },
     ]),
   ]
@@ -1561,24 +1561,24 @@ function buildNotifications(reports: Report[]): Notification[] {
     id, userId, kind: KIND[id] ?? "report", title, body, href, createdAt: ago(hoursAgo), read,
   })
   return [
-    n("n1", "u_aline", msg("Official update on {code}", { code: "TR-3042" }), sample("REG: crew assigned to replace the lamp."), "/reports/r01", 12),
+    n("n1", "u_aline", msg("Official update on {code}", { code: "UW-3042" }), sample("REG: crew assigned to replace the lamp."), "/reports/r01", 12),
     n("n2", "u_aline", msg("Critical alert in your area"), sample("Fire at Kimironko market: avoid the area"), "/alerts/a1", 2),
-    n("n3", "u_aline", msg("{code} status: {status}", { code: "TR-3046", status: "in_progress" }), msg("{name} has started work on your report.", { name: "Rwanda National Police" }), "/reports/r05", 40, true),
-    n("n4", "u_bosco", msg("New report in {sector}", { sector: "Kimironko" }), codeTitle("TR-3045", sample("Large pothole outside Kimironko market")), "/community-leader/reports/r04", 5),
+    n("n3", "u_aline", msg("{code} status: {status}", { code: "UW-3046", status: "in_progress" }), msg("{name} has started work on your report.", { name: "Rwanda National Police" }), "/reports/r05", 40, true),
+    n("n4", "u_bosco", msg("New report in {sector}", { sector: "Kimironko" }), codeTitle("UW-3045", sample("Large pothole outside Kimironko market")), "/community-leader/reports/r04", 5),
     n("n5", "u_bosco", msg("New message from {name}", { name: "Patrick Nshimiyimana" }), sample("Break-in on Akintwari street: request for information"), "/community-leader/inbox", 3),
-    n("n6", "u_patrick", msg("New escalation from {name}", { name: "Jean Bosco Habimana" }), codeTitle("TR-3049", sample("House break-in on Akintwari street")), "/institution/reports/r08", 8),
-    n("n7", "u_patrick", msg("Critical report routed to you"), codeTitle("TR-3061", sample("Assault near the Nyabugogo taxi park")), "/institution/reports", 4),
-    n("n8", "u_diane", msg("{count} reports flagged by the community", { count: "2" }), msg("{codes} need a second look.", { codes: "TR-3057, TR-3065" }), "/admin/flagged", 1),
-    n("n10", "u_pacifique", msg("Update requested on {code}", { code: "TR-3043" }), msg("{name} would like to know how far it is.", { name: "Rwanda Investigation Bureau" }), "/community-leader/reports/r02", 5),
-    n("n11", "u_pacifique", msg("Update requested on {code}", { code: "TR-3049" }), msg("{name} would like to know how far it is.", { name: "Rwanda Investigation Bureau" }), "/community-leader/reports/r08", 6, true),
-    n("n12", "u_bosco", msg("Update requested on {code}", { code: "TR-3049" }), msg("{name} would like to know how far it is.", { name: "Rwanda Investigation Bureau" }), "/community-leader/reports/r08", 6),
-    n("n13", "u_gilbert", msg("Update requested on {code}", { code: "TR-3066" }), msg("{name} would like to know how far it is.", { name: "Rwanda Transport Development Agency" }), "/community-leader/reports/r25", 30),
-    n("n14", "u_christine", msg("{code} was escalated to you", { code: "TR-3051" }), codeTitle("TR-3051", sample("Motorbikes racing on KG 17 Ave at night")), "/community-leader/reports/r10", 20),
-    n("n15", "u_angelique", msg("{code} was escalated to you", { code: "TR-3067" }), codeTitle("TR-3067", sample("Landslide cut the road into town")), "/community-leader/reports/r26", 22),
-    n("n16", "u_patrick", msg("{office} replied about {code}", { office: "cell:Kibagabaga", code: "TR-3049" }), sample("Two neighbours saw the white car. They will come to the cell office on Monday at 9:00 to give statements."), "/institution/reports/r08", 4),
-    n("n17", "u_esperance", msg("{office} replied about {code}", { office: "province:north", code: "TR-3067" }), sample("The province has sent the request for national support. Engineers are expected tomorrow."), "/institution/reports/r26", 7),
-    n("n18", "u_aline", msg("Is {code} really fixed?", { code: "TR-3048" }), msg("Tell us how it went. If the problem is still there, the report goes back to the office."), "/reports/r07", 26),
-    n("n19", "u_aline", msg("{code} is on the Umuganda list", { code: "TR-3070" }), msg("Neighbours will work on it on {day}, from 8:00 to 11:00.", { day: isoDay(nextUmuganda(anchor)) }), "/reports/r29", 30),
+    n("n6", "u_patrick", msg("New escalation from {name}", { name: "Jean Bosco Habimana" }), codeTitle("UW-3049", sample("House break-in on Akintwari street")), "/institution/reports/r08", 8),
+    n("n7", "u_patrick", msg("Critical report routed to you"), codeTitle("UW-3061", sample("Assault near the Nyabugogo taxi park")), "/institution/reports", 4),
+    n("n8", "u_diane", msg("{count} reports flagged by the community", { count: "2" }), msg("{codes} need a second look.", { codes: "UW-3057, UW-3065" }), "/admin/flagged", 1),
+    n("n10", "u_pacifique", msg("Update requested on {code}", { code: "UW-3043" }), msg("{name} would like to know how far it is.", { name: "Rwanda Investigation Bureau" }), "/community-leader/reports/r02", 5),
+    n("n11", "u_pacifique", msg("Update requested on {code}", { code: "UW-3049" }), msg("{name} would like to know how far it is.", { name: "Rwanda Investigation Bureau" }), "/community-leader/reports/r08", 6, true),
+    n("n12", "u_bosco", msg("Update requested on {code}", { code: "UW-3049" }), msg("{name} would like to know how far it is.", { name: "Rwanda Investigation Bureau" }), "/community-leader/reports/r08", 6),
+    n("n13", "u_gilbert", msg("Update requested on {code}", { code: "UW-3066" }), msg("{name} would like to know how far it is.", { name: "Rwanda Transport Development Agency" }), "/community-leader/reports/r25", 30),
+    n("n14", "u_christine", msg("{code} was escalated to you", { code: "UW-3051" }), codeTitle("UW-3051", sample("Motorbikes racing on KG 17 Ave at night")), "/community-leader/reports/r10", 20),
+    n("n15", "u_angelique", msg("{code} was escalated to you", { code: "UW-3067" }), codeTitle("UW-3067", sample("Landslide cut the road into town")), "/community-leader/reports/r26", 22),
+    n("n16", "u_patrick", msg("{office} replied about {code}", { office: "cell:Kibagabaga", code: "UW-3049" }), sample("Two neighbours saw the white car. They will come to the cell office on Monday at 9:00 to give statements."), "/institution/reports/r08", 4),
+    n("n17", "u_esperance", msg("{office} replied about {code}", { office: "province:north", code: "UW-3067" }), sample("The province has sent the request for national support. Engineers are expected tomorrow."), "/institution/reports/r26", 7),
+    n("n18", "u_aline", msg("Is {code} really fixed?", { code: "UW-3048" }), msg("Tell us how it went. If the problem is still there, the report goes back to the office."), "/reports/r07", 26),
+    n("n19", "u_aline", msg("{code} is on the Umuganda list", { code: "UW-3070" }), msg("Neighbours will work on it on {day}, from 8:00 to 11:00.", { day: isoDay(nextUmuganda(anchor)) }), "/reports/r29", 30),
     n("n20", "u_diane", msg("New feedback about the platform"), sample("Please let us choose a spot on the map when reporting, not only the village."), "/admin/feedbacks", 30, true),
     n("n9", "u_diane", msg("Weekly summary is ready"), msg("Reports are up {up}% this week, and {resolved}% were resolved.", { up: String(up), resolved: String(Math.round((week.rate ?? 0) * 100)) }), "/admin/analytics", 6),
   ]
@@ -1589,13 +1589,13 @@ function buildModActions(): ModAction[] {
     id, byId: "u_grace", action, targetLabel, targetHref, reason, at: ago(hoursAgo),
   })
   return [
-    a("ma1", "flag_cleared", codeTitle("TR-3055", sample("Broken traffic light at Kacyiru roundabout")), 11, sample("Checked with the reporter: details are accurate"), "/admin/reports/r14"),
-    a("ma2", "flag_cleared", codeTitle("TR-3061", sample("Assault near the Nyabugogo taxi park")), 2, sample("Checked with the sector office: the report is accurate"), "/admin/reports/r20"),
+    a("ma1", "flag_cleared", codeTitle("UW-3055", sample("Broken traffic light at Kacyiru roundabout")), 11, sample("Checked with the reporter: details are accurate"), "/admin/reports/r14"),
+    a("ma2", "flag_cleared", codeTitle("UW-3061", sample("Assault near the Nyabugogo taxi park")), 2, sample("Checked with the sector office: the report is accurate"), "/admin/reports/r20"),
     a("ma4", "suspended", "Thierry Habineza", 22, sample("Repeated abusive comments on other residents' reports")),
-    a("ma5", "comment_removed", msg("Comment on {code}", { code: "TR-3051" }), 25, sample("Contained a phone number of a private person")),
-    a("ma6", "unpublished", codeTitle("TR-3050", sample("Graffiti on the community hall")), 24 * 4.2, sample("Duplicate of TR-3037"), "/admin/reports/r09"),
+    a("ma5", "comment_removed", msg("Comment on {code}", { code: "UW-3051" }), 25, sample("Contained a phone number of a private person")),
+    a("ma6", "unpublished", codeTitle("UW-3050", sample("Graffiti on the community hall")), 24 * 4.2, sample("Duplicate of UW-3037"), "/admin/reports/r09"),
     a("ma7", "warned", "Kevin Iradukunda", 24 * 5, sample("Posting the same report three times")),
-    a("ma8", "flag_cleared", codeTitle("TR-3053", sample("Bag snatched outside the supermarket")), 24 * 9, sample("Checked with the reporter: details are accurate"), "/admin/reports/r12"),
+    a("ma8", "flag_cleared", codeTitle("UW-3053", sample("Bag snatched outside the supermarket")), 24 * 9, sample("Checked with the reporter: details are accurate"), "/admin/reports/r12"),
   ]
 }
 
@@ -1677,7 +1677,7 @@ function buildFeedback(reports: Report[]): Feedback[] {
   const rand = prng(42_26)
   const list: Feedback[] = []
   for (const r of reports) {
-    // Aline has not rated TR-3048 yet, so her dashboard asks her to.
+    // Aline has not rated UW-3048 yet, so her dashboard asks her to.
     if (r.status !== "resolved" || r.id === "r07" || r.authorId.startsWith("n_") || rand() < 0.25) continue
     const done = resolvedAt(r) ?? new Date(r.updatedAt).getTime()
     const roll = rand()

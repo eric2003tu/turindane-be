@@ -108,7 +108,7 @@ export const SENSITIVE_CATEGORIES: CategoryId[] = []
 
 /**
  * Reports that skip the local leaders, who may know the people involved: they go to the institution trained for
- * them when it has someone on Turindane, else to the nearest leader from the sector up. Only the reporter, the one
+ * them when it has someone on Umusanzu Wanjye, else to the nearest leader from the sector up. Only the reporter, the one
  * leader holding one, that institution and administrators see them; they have no public page.
  */
 export const PRIVATE_CATEGORIES: CategoryId[] = []

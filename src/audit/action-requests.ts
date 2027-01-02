@@ -126,7 +126,7 @@ const RESOURCE_OF_PATH: [RegExp, string][] = [
   [/^\/api\/admin\/demo(\/|$)/, 'Sample data'],
 ];
 
-export const resourceOfPath = (path: string): Text => msg(RESOURCE_OF_PATH.find(([pattern]) => pattern.test(path))?.[1] ?? 'Turindane');
+export const resourceOfPath = (path: string): Text => msg(RESOURCE_OF_PATH.find(([pattern]) => pattern.test(path))?.[1] ?? 'Umusanzu Wanjye');
 
 /** What an entry with no target acted on: for most actions, the part of the platform it belongs to. */
 const AREA_TARGET: Record<AuditArea, string> = {
@@ -137,14 +137,14 @@ const AREA_TARGET: Record<AuditArea, string> = {
   settings: 'Settings',
   moderation: 'Report',
   messages: 'Message',
-  feedback: 'Turindane',
-  system: 'Turindane',
+  feedback: 'Umusanzu Wanjye',
+  system: 'Umusanzu Wanjye',
 };
 
 const ACTION_TARGET: Record<string, string> = {
   'Reloaded the sample data': 'Sample data',
   'Sent the weekly digest': 'Weekly digest',
-  'Sent feedback about the platform': 'Turindane',
+  'Sent feedback about the platform': 'Umusanzu Wanjye',
 };
 
 export function targetOfAction(action: Text, area: AuditArea): Text {

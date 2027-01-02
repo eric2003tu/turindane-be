@@ -5,7 +5,7 @@ import { MsgDto } from './common/text.js';
 /** The OpenAPI document at /docs-json and its explorer at /docs. */
 export function setupSwagger(app: INestApplication) {
   const config = new DocumentBuilder()
-    .setTitle('Turindane API')
+    .setTitle('Umusanzu Wanjye API')
     .setDescription(
       [
         'Neighbourhood safety for Rwanda. Residents report problems; the cell office and the institution in charge of the problem handle them, and reports climb from the village up to the national level. Nobody approves a report.',
@@ -21,7 +21,7 @@ export function setupSwagger(app: INestApplication) {
   // MsgDto is only referenced from inside oneOf schemas, which Swagger does not collect on its own.
   SwaggerModule.setup('docs', app, () => SwaggerModule.createDocument(app, config, { extraModels: [MsgDto] }), {
     jsonDocumentUrl: 'docs-json',
-    customSiteTitle: 'Turindane API',
+    customSiteTitle: 'Umusanzu Wanjye API',
     swaggerOptions: { persistAuthorization: true, tagsSorter: 'alpha', operationsSorter: 'method' },
   });
 }

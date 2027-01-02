@@ -51,9 +51,9 @@ const MAP_LIMIT = 5000;
 const OPEN = ['received', 'in_progress'] as const;
 /** Someone looking at public pages without signing in: sees what everyone sees. */
 const VISITOR = { id: '', role: 'resident' } as AuthUser;
-/** A report's code (TR-3042) or id. */
+/** A report's code (UW-3042, or TR-3042 from before the rename) or id. */
 const byRef = (ref: string) => {
-  const number = /^TR-(\d{1,9})$/i.exec(ref.trim())?.[1];
+  const number = /^(?:UW|TR)-(\d{1,9})$/i.exec(ref.trim())?.[1];
   return number ? { number: Number(number) } : { id: ref };
 };
 
@@ -722,7 +722,7 @@ export class ReportsService {
     const targets = query.overdue ? await this.settings.get() : undefined;
     const seesPrivate = await this.privateAccess(actor);
     const now = Date.now();
-    const code = query.q?.match(/^TR-?(\d+)$/i);
+    const code = query.q?.match(/^(?:UW|TR)-?(\d+)$/i);
     const leaderUnit = actor.leaderLevel ? unitOf(placeOf(actor), actor.leaderLevel) : {};
     const assignee = query.assigneeId === 'me' ? actor.id : query.assigneeId;
     // The reports this person already gave a verdict on.

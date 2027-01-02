@@ -115,7 +115,7 @@ export class ReportsController {
   @Public()
   @ApiOperation({
     summary: 'A report’s public page, for anyone with the link',
-    description: 'By code (TR-3042) or id. Never who sent it. Sensitive reports (theft, assault, a medical emergency…) name only the sector and district, with no photos, address or steps. Hidden reports are a 404. Cached for a minute.',
+    description: 'By code (UW-3042) or id. Never who sent it. Sensitive reports (theft, assault, a medical emergency…) name only the sector and district, with no photos, address or steps. Hidden reports are a 404. Cached for a minute.',
   })
   @ApiOkResponse({ type: PublicReportDto })
   @ApiNotFoundResponse()

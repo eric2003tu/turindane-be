@@ -73,13 +73,13 @@ export class ReportLifecycleService {
       this.offices.chainFor(input.place),
       this.institutions.inChargeOf(input.category),
     ]);
-    // Abuse skips the local leaders: it goes to the trained team when it is on Turindane, else to the nearest
+    // Abuse skips the local leaders: it goes to the trained team when it is on Umusanzu Wanjye, else to the nearest
     // leader from the sector up, and nobody else in the chain is told.
     const isPrivate = PRIVATE_CATEGORIES.includes(input.category);
     const trained = isPrivate && inCharge?.staff ? inCharge : null;
     const privateOffice = isPrivate ? await this.offices.privateOffice(input.place) : undefined;
     const { level, leader } = isPrivate ? { level: privateOffice?.level ?? PRIVATE_FROM_LEVEL, leader: trained ? null : (privateOffice?.leader ?? null) } : first;
-    // Only to an institution with someone on Turindane: otherwise nobody there would see it.
+    // Only to an institution with someone on Umusanzu Wanjye: otherwise nobody there would see it.
     const routedTo = trained ?? (!isPrivate && rules.autoRouteToInstitutions && inCharge?.staff ? inCharge : null);
     const pin = input.pin ?? pinFor(input.place, newId());
 
@@ -196,7 +196,7 @@ export class ReportLifecycleService {
 
   /**
    * Tells the reporter by SMS that work started, or that the report was resolved or closed, when they chose SMS
-   * and Turindane can send texts. Sent after the answer; a text that does not go out is logged, never thrown.
+   * and Umusanzu Wanjye can send texts. Sent after the answer; a text that does not go out is logged, never thrown.
    */
   private async textReporter(authorId: string, reportId: string, code: string, status: StatusChangeDto['status']) {
     const text = status === 'in_progress' ? SMS.started : status === 'resolved' ? SMS.resolved : status === 'closed' ? SMS.closed : undefined;

@@ -22,7 +22,7 @@ const CLIMBS_TO: AdminLevel = 'district';
 const OPEN = ['received', 'in_progress'] as const;
 
 /**
- * Work Turindane does on its own, every few minutes:
+ * Work Umusanzu Wanjye does on its own, every few minutes:
  * - an open report nobody has (its office has no active leader, and no institution with staff took it) goes to
  *   the nearest office that has one, so a report is never left with nobody;
  * - a critical report still waiting for a first response after the critical target moves up to the next leader,
@@ -88,7 +88,7 @@ export class ReportSweepService implements OnApplicationBootstrap, OnModuleDestr
     const staffed = new Set((await this.institutions.all()).filter((i) => i.staff > 0).map((i) => i.id));
     let moved = 0;
     for (const row of rows) {
-      // An institution with people on Turindane has it: someone is acting on it.
+      // An institution with people on Umusanzu Wanjye has it: someone is acting on it.
       if (row.institutionId && staffed.has(row.institutionId)) continue;
       const place = placeOf(row);
       const target = PRIVATE_CATEGORIES.includes(row.category) ? await this.offices.privateOffice(place) : await this.nearestLeader(place, row.level);
@@ -102,9 +102,9 @@ export class ReportSweepService implements OnApplicationBootstrap, OnModuleDestr
         // The same office, when it has a leader again; else the nearest one that has.
         const same = target.level === r.level;
         w.set({ level: target.level, leaderId: leader.id });
-        w.event('escalated', same ? msg('Given to the new leader of {office}', { office }) : msg('Moved to {office}: the office it was with has nobody on Turindane', { office }));
+        w.event('escalated', same ? msg('Given to the new leader of {office}', { office }) : msg('Moved to {office}: the office it was with has nobody on Umusanzu Wanjye', { office }));
         w.audit(msg('Moved a report nobody had'), msg('Escalated to {office}', { office }));
-        w.notify(leader.id, same ? msg('{code} is now yours: it had no leader', { code: w.code }) : msg('{code} came to you: the office it was with has nobody on Turindane', { code: w.code }), w.codeTitle);
+        w.notify(leader.id, same ? msg('{code} is now yours: it had no leader', { code: w.code }) : msg('{code} came to you: the office it was with has nobody on Umusanzu Wanjye', { code: w.code }), w.codeTitle);
         return true;
       });
       if (done) moved++;

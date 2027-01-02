@@ -20,7 +20,7 @@ export class SettingsDto {
   @ApiProperty({ description: 'Minutes a medium-priority report may wait for its first response before it counts as overdue' }) responseMedium: number;
   @ApiProperty({ description: 'Minutes a low-priority report may wait for its first response before it counts as overdue' }) responseLow: number;
   @ApiProperty({ description: 'Days an open report may stay open before it counts as overdue' }) resolveDays: number;
-  @ApiProperty({ description: 'Turindane can send text messages (an SMS provider is set up). Without it, smsAlerts and phone codes do nothing.' }) smsAvailable: boolean;
+  @ApiProperty({ description: 'Umusanzu Wanjye can send text messages (an SMS provider is set up). Without it, smsAlerts and phone codes do nothing.' }) smsAvailable: boolean;
 }
 
 /** What the report form needs to know, open to visitors who report before having an account. */
@@ -28,7 +28,7 @@ export class ReportFormSettingsDto {
   @ApiProperty() allowAnonymous: boolean;
   @ApiProperty({ description: 'At least one photo, except for urgent categories' }) requirePhoto: boolean;
   @ApiProperty({ type: String, isArray: true, description: 'Categories nobody can report under' }) disabledCategories: CategoryId[];
-  @ApiProperty({ description: 'New reports go straight to the institution in charge of their type when it has staff on Turindane; otherwise to the local leader' })
+  @ApiProperty({ description: 'New reports go straight to the institution in charge of their type when it has staff on Umusanzu Wanjye; otherwise to the local leader' })
   autoRouteToInstitutions: boolean;
 }
 

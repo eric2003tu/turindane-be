@@ -28,24 +28,24 @@ const COMMON = {
     account: 'Account',
     kigali: 'Kigali time',
     regards: 'Kind regards,',
-    team: 'The Turindane team',
-    footer: 'This is an automatic security email from Turindane. Please do not reply to it.',
+    team: 'The Umusanzu Wanjye team',
+    footer: 'This is an automatic security email from Umusanzu Wanjye. Please do not reply to it.',
   },
   fr: {
     eyebrow: 'Sécurité du compte',
     account: 'Compte',
     kigali: 'heure de Kigali',
     regards: 'Cordialement,',
-    team: 'L’équipe Turindane',
-    footer: 'Ceci est un e-mail de sécurité automatique de Turindane. Merci de ne pas y répondre.',
+    team: 'L’équipe Umusanzu Wanjye',
+    footer: 'Ceci est un e-mail de sécurité automatique d’Umusanzu Wanjye. Merci de ne pas y répondre.',
   },
   rw: {
     eyebrow: 'Umutekano wa konti',
     account: 'Konti',
     kigali: 'isaha y’i Kigali',
     regards: 'Murakoze,',
-    team: 'Itsinda rya Turindane',
-    footer: 'Iyi ni meri y’umutekano Turindane yohereza ubwayo. Ntuyisubize.',
+    team: 'Itsinda ry’Umusanzu Wanjye',
+    footer: 'Iyi ni meri y’umutekano Umusanzu Wanjye wohereza ubwawo. Ntuyisubize.',
   },
 } satisfies Record<Language, unknown>;
 
@@ -147,7 +147,7 @@ function render(letter: Letter): string {
 <tr><td class="pad" style="padding:28px 44px 0">
 <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
 <td style="vertical-align:middle"><img src="${escape(logo)}" width="40" height="40" alt="" style="display:block;border:0;outline:none"></td>
-<td style="vertical-align:middle;padding-left:12px;font-family:${SERIF};font-size:22px;font-weight:700;color:${COLOR.green}">Turindane</td>
+<td style="vertical-align:middle;padding-left:12px;font-family:${SERIF};font-size:22px;font-weight:700;color:${COLOR.green}">Umusanzu Wanjye</td>
 </tr></table></td></tr>
 <tr><td class="pad" style="padding:20px 44px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td height="1" bgcolor="${COLOR.line}" style="height:1px;font-size:0;line-height:0">&nbsp;</td></tr></table></td></tr>
 <tr><td class="pad" style="padding:32px 44px 8px">
@@ -163,7 +163,7 @@ ${paragraph(letter.greeting)}${letter.paragraphs.map(paragraph).join('')}
 </table></td></tr>
 <tr><td align="center" style="padding:24px 24px 0">
 <p style="margin:0 0 8px;${text(12, COLOR.muted)}">${escape(w.footer)}</p>
-<p style="margin:0;${text(12, COLOR.muted)}"><a href="${escape(site)}" target="_blank" style="color:${COLOR.accent};font-weight:600;text-decoration:none">${escape(host)}</a> &nbsp;·&nbsp; Kigali, Rwanda &nbsp;·&nbsp; © ${letter.at.getFullYear()} Turindane</p>
+<p style="margin:0;${text(12, COLOR.muted)}"><a href="${escape(site)}" target="_blank" style="color:${COLOR.accent};font-weight:600;text-decoration:none">${escape(host)}</a> &nbsp;·&nbsp; Kigali, Rwanda &nbsp;·&nbsp; © ${letter.at.getFullYear()} Umusanzu Wanjye</p>
 </td></tr>
 </table></td></tr></table>
 </body>
@@ -174,7 +174,7 @@ ${paragraph(letter.greeting)}${letter.paragraphs.map(paragraph).join('')}
 function plain(letter: Letter): string {
   const w = COMMON[letter.language];
   return [
-    `TURINDANE · ${w.eyebrow.toUpperCase()}`,
+    `UMUSANZU WANJYE · ${w.eyebrow.toUpperCase()}`,
     '',
     letter.heading,
     '',
@@ -200,11 +200,11 @@ const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;
 
 const RESET = {
   en: {
-    subject: 'Choose a new password for Turindane',
+    subject: 'Choose a new password for Umusanzu Wanjye',
     preheader: (minutes: number) => `Your link works once, for ${minutes} minutes.`,
     heading: 'Choose a new password',
     hello: (name: string) => `Hello ${name},`,
-    body: 'We received a request to reset the password of your Turindane account. To choose a new one, use the button below.',
+    body: 'We received a request to reset the password of your Umusanzu Wanjye account. To choose a new one, use the button below.',
     button: 'Choose a new password',
     fallback: 'If the button does not work, copy this link into your browser:',
     valid: 'Link valid for',
@@ -214,11 +214,11 @@ const RESET = {
     ignore: 'Ignore this email. Your password stays as it is, and nobody can change it without this link. Asking for a new link cancels this one.',
   },
   fr: {
-    subject: 'Choisissez un nouveau mot de passe pour Turindane',
+    subject: 'Choisissez un nouveau mot de passe pour Umusanzu Wanjye',
     preheader: (minutes: number) => `Votre lien fonctionne une seule fois, pendant ${minutes} minutes.`,
     heading: 'Choisissez un nouveau mot de passe',
     hello: (name: string) => `Bonjour ${name},`,
-    body: 'Nous avons reçu une demande de réinitialisation du mot de passe de votre compte Turindane. Pour en choisir un nouveau, utilisez le bouton ci-dessous.',
+    body: 'Nous avons reçu une demande de réinitialisation du mot de passe de votre compte Umusanzu Wanjye. Pour en choisir un nouveau, utilisez le bouton ci-dessous.',
     button: 'Choisir un nouveau mot de passe',
     fallback: 'Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :',
     valid: 'Validité du lien',
@@ -228,11 +228,11 @@ const RESET = {
     ignore: 'Ignorez cet e-mail. Votre mot de passe reste le même, et personne ne peut le changer sans ce lien. Demander un nouveau lien annule celui-ci.',
   },
   rw: {
-    subject: 'Hitamo ijambobanga rishya rya Turindane',
+    subject: 'Hitamo ijambobanga rishya ry’Umusanzu Wanjye',
     preheader: (minutes: number) => `Iri huza rikora rimwe gusa, mu minota ${minutes}.`,
     heading: 'Hitamo ijambobanga rishya',
     hello: (name: string) => `Muraho ${name},`,
-    body: 'Twakiriye ubusabe bwo guhindura ijambobanga rya konti yawe ya Turindane. Kugira ngo uhitemo irindi, koresha buto iri hepfo.',
+    body: 'Twakiriye ubusabe bwo guhindura ijambobanga rya konti yawe y’Umusanzu Wanjye. Kugira ngo uhitemo irindi, koresha buto iri hepfo.',
     button: 'Hitamo ijambobanga rishya',
     fallback: 'Niba buto idakora, koporora iri huza urishyire muri mushakisha yawe:',
     valid: 'Igihe iri huza rimara',
@@ -268,11 +268,11 @@ export function resetMail(language: Language, to: Recipient, link: string, minut
 
 const CHANGED = {
   en: {
-    subject: 'Your Turindane password was changed',
+    subject: 'Your Umusanzu Wanjye password was changed',
     preheader: 'If you did not make this change, secure your account now.',
     heading: 'Your password was changed',
     hello: (name: string) => `Hello ${name},`,
-    body: 'The password of your Turindane account has just been changed. For your security, every device that was signed in has been signed out.',
+    body: 'The password of your Umusanzu Wanjye account has just been changed. For your security, every device that was signed in has been signed out.',
     changed: 'Changed on',
     devices: 'Signed-in devices',
     devicesValue: 'All signed out',
@@ -281,11 +281,11 @@ const CHANGED = {
     secure: 'Secure my account',
   },
   fr: {
-    subject: 'Le mot de passe de votre compte Turindane a été changé',
+    subject: 'Le mot de passe de votre compte Umusanzu Wanjye a été changé',
     preheader: 'Si vous n’êtes pas à l’origine de ce changement, sécurisez votre compte dès maintenant.',
     heading: 'Votre mot de passe a été changé',
     hello: (name: string) => `Bonjour ${name},`,
-    body: 'Le mot de passe de votre compte Turindane vient d’être changé. Pour votre sécurité, tous les appareils connectés ont été déconnectés.',
+    body: 'Le mot de passe de votre compte Umusanzu Wanjye vient d’être changé. Pour votre sécurité, tous les appareils connectés ont été déconnectés.',
     changed: 'Modifié le',
     devices: 'Appareils connectés',
     devicesValue: 'Tous déconnectés',
@@ -294,11 +294,11 @@ const CHANGED = {
     secure: 'Sécuriser mon compte',
   },
   rw: {
-    subject: 'Ijambobanga rya Turindane ryahinduwe',
+    subject: 'Ijambobanga ry’Umusanzu Wanjye ryahinduwe',
     preheader: 'Niba atari wowe wabikoze, rinda konti yawe nonaha.',
     heading: 'Ijambobanga ryawe ryahinduwe',
     hello: (name: string) => `Muraho ${name},`,
-    body: 'Ijambobanga rya konti yawe ya Turindane rimaze guhindurwa. Ku bw’umutekano wawe, ibikoresho byose byari byinjiye byasohowe.',
+    body: 'Ijambobanga rya konti yawe y’Umusanzu Wanjye rimaze guhindurwa. Ku bw’umutekano wawe, ibikoresho byose byari byinjiye byasohowe.',
     changed: 'Ryahinduwe ku wa',
     devices: 'Ibikoresho byari byinjiye',
     devicesValue: 'Byose byasohowe',

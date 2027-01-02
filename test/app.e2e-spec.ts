@@ -10,7 +10,7 @@ import { configureApp } from '../src/app.setup.js';
  * Runs the whole app against the database in DATABASE_URL, which must hold the demo data (npm run db:seed).
  * Reads only: nothing here changes a row, apart from the sign-in recorded in the audit log.
  */
-describe('Turindane API (e2e)', () => {
+describe('Umusanzu Wanjye API (e2e)', () => {
   let app: NestExpressApplication;
   let server: App;
 
@@ -69,14 +69,14 @@ describe('Turindane API (e2e)', () => {
     const token = await signIn('bosco@demo.rw');
     const res = await request(server).get('/api/reports?scope=handling&pageSize=5').set({ Authorization: `Bearer ${token}` }).expect(200);
     expect(res.body.items.length).toBeGreaterThan(0);
-    for (const r of res.body.items) expect(r.code).toMatch(/^TR-\d+$/);
+    for (const r of res.body.items) expect(r.code).toMatch(/^UW-\d+$/);
   });
 
   it('shows an institution the answers offices gave it, and no one else', async () => {
     const staff = { Authorization: `Bearer ${await signIn('patrick@demo.rw')}` };
     const res = await request(server).get('/api/messages/answers?limit=3').set(staff).expect(200);
     expect(res.body.length).toBeLessThanOrEqual(3);
-    for (const a of res.body) expect(a).toMatchObject({ report: { code: expect.stringMatching(/^TR-\d+$/) }, office: expect.stringContaining(':') });
+    for (const a of res.body) expect(a).toMatchObject({ report: { code: expect.stringMatching(/^UW-\d+$/) }, office: expect.stringContaining(':') });
     await request(server).get('/api/messages/answers?limit=50').set(staff).expect(400);
 
     const leader = { Authorization: `Bearer ${await signIn('pacifique@demo.rw')}` };

@@ -12,8 +12,8 @@ export interface ReportContext extends ReportRow {
   inChargeId: string | null;
 }
 
-/** Shown as TR-3042. */
-export const codeOf = (r: { number: number }) => `TR-${r.number}`;
+/** Shown as UW-3042. Links and searches with the earlier TR-3042 still find it (see byRef in reports.service). */
+export const codeOf = (r: { number: number }) => `UW-${r.number}`;
 
 export const isOpenStatus = (status: ReportRow['status']) => status === 'received' || status === 'in_progress';
 

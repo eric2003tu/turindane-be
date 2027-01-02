@@ -5,7 +5,7 @@ import type { Text } from '../domain/text.js';
 /** A stored, translatable message: the frontend shows `key` in the reader's language with `params` filled in. */
 export class MsgDto {
   @ApiProperty({ example: '{code} status: {status}' }) key: string;
-  @ApiPropertyOptional({ type: 'object', additionalProperties: { type: 'string' }, example: { code: 'TR-3042', status: 'resolved' } })
+  @ApiPropertyOptional({ type: 'object', additionalProperties: { type: 'string' }, example: { code: 'UW-3042', status: 'resolved' } })
   params?: Record<string, string>;
 }
 

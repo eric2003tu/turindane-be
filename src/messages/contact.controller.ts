@@ -15,7 +15,7 @@ export class ContactController {
   @HttpCode(202)
   @Throttle({ default: { limit: 5, ttl: 60 * 60_000 } })
   @ApiOperation({
-    summary: 'Writes to Turindane through the public contact form',
+    summary: 'Writes to Umusanzu Wanjye through the public contact form',
     description: 'Anyone, signed in or not. The message reaches every administrator’s inbox; they answer by email or phone. Five messages an hour from one address.',
   })
   @ApiAcceptedResponse({ description: 'Received' })

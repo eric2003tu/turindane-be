@@ -40,7 +40,7 @@ export async function loadDemo(db: Db, rows: DemoRows, onStep: (step: string) =>
     for (const { id, leaderId } of rows.leaders) await tx.orm.public.Institution.where({ id }).updateFirst({ leaderId });
 
     await write('Report', rows.reports, (part) => tx.execute(s.Report.insert(part).build()));
-    // Reports keep the numbers people know them by (TR-3042), so new ones continue after the highest.
+    // Reports keep the numbers people know them by (UW-3042), so new ones continue after the highest.
     await tx.execute(
       tx.raw.sql`SELECT setval(pg_get_serial_sequence('"Report"', 'number'), (SELECT COALESCE(MAX("number"), 0) + 1 FROM "Report"), false)`.affectedCount().build(),
     );

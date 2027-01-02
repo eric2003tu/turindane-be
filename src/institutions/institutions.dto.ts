@@ -21,7 +21,7 @@ export class InstitutionDto {
   @ApiProperty({ example: 'RNP' }) shortName: string;
   @ApiProperty() description: string;
   @ApiProperty({ type: String, isArray: true, description: 'Report types it is in charge of, in catalog order' }) categories: CategoryId[];
-  @ApiProperty({ description: 'Its public line; empty when it has none on Turindane' }) phone: string;
+  @ApiProperty({ description: 'Its public line; empty when it has none on Umusanzu Wanjye' }) phone: string;
   @ApiProperty() email: string;
   @ApiProperty() address: string;
   @ApiPropertyOptional({ example: 'https://www.police.gov.rw' }) website?: string;
@@ -29,7 +29,7 @@ export class InstitutionDto {
   @ApiPropertyOptional() cover?: string;
   @ApiPropertyOptional({ description: 'An uploaded logo; without one the frontend draws the institution’s mark' }) logo?: string;
   @ApiPropertyOptional({ description: 'The staff member leaders and administrators reach it through' }) leaderId?: string;
-  @ApiProperty({ description: 'Active staff accounts. With none, it is not on Turindane yet: nobody there sees its reports.' }) staff: number;
+  @ApiProperty({ description: 'Active staff accounts. With none, it is not on Umusanzu Wanjye yet: nobody there sees its reports.' }) staff: number;
 }
 
 export class NewLeaderDto {

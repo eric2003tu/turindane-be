@@ -4,7 +4,7 @@ capabilities {
   +postgresDriver
 }
 
-// Turindane: residents report problems in their neighbourhood; the cell office and the
+// Umusanzu Wanjye: residents report problems in their neighbourhood; the cell office and the
 // institution in charge of the problem's type handle them. Nobody approves a report.
 
 enum Role {
@@ -420,7 +420,7 @@ model Message {
   followUpLevel         AdminLevel?
   read                  Boolean      @default(false)
   /// Set when someone wrote through the public contact form: { name, contact, topic }. No account sent it,
-  /// so it is answered by email or phone, outside Turindane.
+  /// so it is answered by email or phone, outside Umusanzu Wanjye.
   guest                 Json?
   createdAt             DateTime     @default(now()) @onCreate(now())
   /// The newest reply, or the message itself: inboxes sort by it.

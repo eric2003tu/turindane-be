@@ -67,10 +67,10 @@ export const envSchema = z
       .transform((key) => key || undefined)
       .optional(),
     /**
-     * Who emails come from, on a domain verified at Resend, e.g. Turindane <no-reply@example.com>. The
+     * Who emails come from, on a domain verified at Resend, e.g. Umusanzu Wanjye <no-reply@example.com>. The
      * default sender reaches only the address that owns the Resend account: enough for a first test.
      */
-    MAIL_FROM: z.string().trim().min(3).default('Turindane <onboarding@resend.dev>'),
+    MAIL_FROM: z.string().trim().min(3).default('Umusanzu Wanjye <onboarding@resend.dev>'),
     /**
      * Local development without email: prints password reset links in the API's console. Never on a
      * server, where anyone could then take over any account whose links end up in the logs.

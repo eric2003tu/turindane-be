@@ -106,7 +106,7 @@ export class PublicStepDto {
  */
 export class PublicReportDto {
   @ApiProperty() id: string;
-  @ApiProperty({ example: 'TR-3042' }) code: string;
+  @ApiProperty({ example: 'UW-3042' }) code: string;
   @ApiProperty() title: string;
   @ApiProperty() description: string;
   @ApiProperty({ type: String }) category: CategoryId;
@@ -129,7 +129,7 @@ export class PublicReportDto {
 /** A report in a list: enough for a table row or a card, with the viewer's own flags. */
 export class ReportSummaryDto {
   @ApiProperty() id: string;
-  @ApiProperty({ example: 'TR-3042' }) code: string;
+  @ApiProperty({ example: 'UW-3042' }) code: string;
   @ApiProperty() title: string;
   @ApiProperty() description: string;
   @ApiProperty({ type: String }) category: CategoryId;
@@ -207,7 +207,7 @@ export class FollowedReportDto extends ReportSummaryDto {
 /** A report as the landing page's live card names it. */
 export class ActivityReportDto {
   @ApiProperty() id: string;
-  @ApiProperty({ example: 'TR-3042' }) code: string;
+  @ApiProperty({ example: 'UW-3042' }) code: string;
   @ApiProperty() title: string;
   @ApiProperty({ type: String }) category: CategoryId;
   @ApiProperty({ enum: STATUSES.map((s) => s.id) }) status: ReportStatus;
@@ -298,7 +298,7 @@ export class ListSummaryDto {
 
 export class SimilarReportDto {
   @ApiProperty() id: string;
-  @ApiProperty({ example: 'TR-3042' }) code: string;
+  @ApiProperty({ example: 'UW-3042' }) code: string;
   @ApiProperty() title: string;
   @ApiProperty({ enum: STATUS_IDS }) status: ReportStatus;
   @ApiProperty() createdAt: string;
@@ -413,7 +413,7 @@ export class ReportsQueryDto extends PageQueryDto {
   @ApiPropertyOptional({ description: 'An institution id, or "none" for reports still with local leaders' }) @ValidateIf(optional) @IsString() institutionId?: string;
   @ApiPropertyOptional({ description: 'Reports an institution follows: of a type it is in charge of, or handed to it' }) @ValidateIf(optional) @IsString() @MaxLength(60) institution?: string;
   @ApiPropertyOptional({ description: 'A person id, "me", or "none" for reports nobody is assigned to' }) @ValidateIf(optional) @IsString() assigneeId?: string;
-  @ApiPropertyOptional({ description: 'Words in the title, description or address, or a code such as TR-3042' })
+  @ApiPropertyOptional({ description: 'Words in the title, description or address, or a code such as UW-3042' })
   @Transform(trim)
   @ValidateIf(optional)
   @IsString()

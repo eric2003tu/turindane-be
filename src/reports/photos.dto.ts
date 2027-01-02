@@ -18,7 +18,7 @@ export class PhotosQueryDto extends PageQueryDto {
   @ValidateIf(optional)
   @IsIn(['resident', 'staff'])
   by?: 'resident' | 'staff';
-  @ApiPropertyOptional({ description: 'Part of the report’s title or its code (TR-3042)' })
+  @ApiPropertyOptional({ description: 'Part of the report’s title or its code (UW-3042)' })
   @ValidateIf(optional)
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
@@ -31,7 +31,7 @@ export class PhotosQueryDto extends PageQueryDto {
 
 export class PhotoReportDto {
   @ApiProperty() id: string;
-  @ApiProperty({ example: 'TR-3042' }) code: string;
+  @ApiProperty({ example: 'UW-3042' }) code: string;
   @ApiProperty() title: string;
   @ApiProperty({ type: String }) category: CategoryId;
   @ApiProperty() district: string;

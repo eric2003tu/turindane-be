@@ -9,7 +9,7 @@ import { UsersRepository } from '../users/users.repository.js';
 import type { LibraryPhotoDto, PhotoFiguresDto, PhotosQueryDto } from './photos.dto.js';
 import { codeOf } from './reports.types.js';
 
-const CODE = /^TR-?(\d+)$/i;
+const CODE = /^(?:UW|TR)-?(\d+)$/i;
 
 /** Every photo on every report, for administrators. */
 @Injectable()

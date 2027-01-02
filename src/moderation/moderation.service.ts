@@ -8,6 +8,7 @@ import { ApiText, asText, storeText } from '../common/text.js';
 import type { Text } from '../domain/text.js';
 import type { ModAction, Role } from '../domain/types.js';
 import { Database } from '../database/database.service.js';
+import { codeOf } from '../reports/reports.types.js';
 import type { Orm } from '../prisma/db.js';
 import { PersonDto } from '../users/users.dto.js';
 import { toPersonDto } from '../users/users.mapper.js';
@@ -33,7 +34,7 @@ export class ModCommentsQueryDto extends PageQueryDto {
 
 export class CommentReportDto {
   @ApiProperty() id: string;
-  @ApiProperty({ example: 'TR-3042' }) code: string;
+  @ApiProperty({ example: 'UW-3042' }) code: string;
   @ApiProperty() title: string;
 }
 
@@ -138,7 +139,7 @@ export class ModerationService {
       reportIds.length ? this.db.orm.Report.select('id', 'number', 'title').where((r) => r.id.in(reportIds)).all() : Promise.resolve([]),
     ]);
     const author = new Map(authors.map((u) => [u.id, toPersonDto(u)]));
-    const report = new Map(reports.map((r) => [r.id, { id: r.id, code: `TR-${r.number}`, title: r.title }]));
+    const report = new Map(reports.map((r) => [r.id, { id: r.id, code: codeOf(r), title: r.title }]));
     return toPage(
       rows.flatMap((c) => {
         const r = report.get(c.reportId);

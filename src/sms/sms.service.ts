@@ -5,39 +5,39 @@ import { maskPhone, normalizePhone } from '../domain/phone.js';
 import type { Language } from '../translation/mymemory.client.js';
 
 /**
- * The texts Turindane sends by SMS. Plain characters only (a straight ' rather than ’): one character outside
+ * The texts Umusanzu Wanjye sends by SMS. Plain characters only (a straight ' rather than ’): one character outside
  * the GSM alphabet makes the whole message Unicode, with shorter segments, and Pindo bills per segment.
  */
 export const SMS = {
   code: {
-    en: 'Turindane: your code is {code}. It works for 10 minutes. Never share it with anyone.',
-    fr: 'Turindane : votre code est {code}. Il est valable 10 minutes. Ne le donnez à personne.',
-    rw: 'Turindane: kode yawe ni {code}. Imara iminota 10. Ntuzayihe undi muntu.',
+    en: 'Umusanzu Wanjye: your code is {code}. It works for 10 minutes. Never share it with anyone.',
+    fr: 'Umusanzu Wanjye : votre code est {code}. Il est valable 10 minutes. Ne le donnez à personne.',
+    rw: 'Umusanzu Wanjye: kode yawe ni {code}. Imara iminota 10. Ntuzayihe undi muntu.',
   },
   reset: {
-    en: 'Turindane: choose a new password here: {link} (works for 30 minutes). If you did not ask for it, ignore this.',
-    fr: "Turindane : choisissez un nouveau mot de passe ici : {link} (valable 30 minutes). Si vous ne l'avez pas demandé, ignorez ce message.",
-    rw: 'Turindane: hitamo ijambobanga rishya hano: {link} (rimara iminota 30). Niba utabisabye, wirengagize ubu butumwa.',
+    en: 'Umusanzu Wanjye: choose a new password here: {link} (works for 30 minutes). If you did not ask for it, ignore this.',
+    fr: "Umusanzu Wanjye : choisissez un nouveau mot de passe ici : {link} (valable 30 minutes). Si vous ne l'avez pas demandé, ignorez ce message.",
+    rw: 'Umusanzu Wanjye: hitamo ijambobanga rishya hano: {link} (rimara iminota 30). Niba utabisabye, wirengagize ubu butumwa.',
   },
   alert: {
-    en: 'Turindane: critical alert in your area.\n{title}\n{link}',
-    fr: 'Turindane : alerte critique dans votre secteur.\n{title}\n{link}',
-    rw: 'Turindane: integuza ikomeye mu gace kanyu.\n{title}\n{link}',
+    en: 'Umusanzu Wanjye: critical alert in your area.\n{title}\n{link}',
+    fr: 'Umusanzu Wanjye : alerte critique dans votre secteur.\n{title}\n{link}',
+    rw: 'Umusanzu Wanjye: integuza ikomeye mu gace kanyu.\n{title}\n{link}',
   },
   started: {
-    en: 'Turindane: work has started on your report {code}.\n{link}',
-    fr: 'Turindane : le travail a commencé sur votre signalement {code}.\n{link}',
-    rw: 'Turindane: raporo yawe {code} yatangiye gukorwaho.\n{link}',
+    en: 'Umusanzu Wanjye: work has started on your report {code}.\n{link}',
+    fr: 'Umusanzu Wanjye : le travail a commencé sur votre signalement {code}.\n{link}',
+    rw: 'Umusanzu Wanjye: raporo yawe {code} yatangiye gukorwaho.\n{link}',
   },
   resolved: {
-    en: 'Turindane: your report {code} was marked resolved. Tell us if it is really fixed:\n{link}',
-    fr: "Turindane : votre signalement {code} est marqué résolu. Dites-nous si c'est vraiment réglé :\n{link}",
-    rw: 'Turindane: raporo yawe {code} yemejwe ko yakemutse. Tubwire niba koko byakemutse:\n{link}',
+    en: 'Umusanzu Wanjye: your report {code} was marked resolved. Tell us if it is really fixed:\n{link}',
+    fr: "Umusanzu Wanjye : votre signalement {code} est marqué résolu. Dites-nous si c'est vraiment réglé :\n{link}",
+    rw: 'Umusanzu Wanjye: raporo yawe {code} yemejwe ko yakemutse. Tubwire niba koko byakemutse:\n{link}',
   },
   closed: {
-    en: 'Turindane: your report {code} was closed. The reason is on its page:\n{link}',
-    fr: 'Turindane : votre signalement {code} a été fermé. La raison est sur sa page :\n{link}',
-    rw: 'Turindane: raporo yawe {code} yafunzwe. Impamvu iri ku rupapuro rwayo:\n{link}',
+    en: 'Umusanzu Wanjye: your report {code} was closed. The reason is on its page:\n{link}',
+    fr: 'Umusanzu Wanjye : votre signalement {code} a été fermé. La raison est sur sa page :\n{link}',
+    rw: 'Umusanzu Wanjye: raporo yawe {code} yafunzwe. Impamvu iri ku rupapuro rwayo:\n{link}',
   },
 } satisfies Record<string, Record<Language, string>>;
 

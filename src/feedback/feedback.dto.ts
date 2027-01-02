@@ -19,7 +19,7 @@ export class PlatformFeedbackDto {
 
 export class FeedbackReportDto {
   @ApiProperty() id: string;
-  @ApiProperty({ example: 'TR-3042' }) code: string;
+  @ApiProperty({ example: 'UW-3042' }) code: string;
   @ApiProperty() title: string;
   @ApiProperty({ enum: LEVELS }) level: AdminLevel;
   @ApiPropertyOptional() institutionId?: string;

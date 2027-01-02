@@ -61,7 +61,7 @@ const reportFields = (names: ReadonlyMap<string, string>): AuditField<ReportRow>
 /** The fields that point at people, and the one that points at an institution. */
 const PERSON_FIELDS = ['leaderId', 'assigneeId'] as const;
 
-/** "TR-3042 · Burst pipe on KG 11 Ave", as the audit log and notifications name a report. */
+/** "UW-3042 · Burst pipe on KG 11 Ave", as the audit log and notifications name a report. */
 export const codeTitle = (r: Pick<ReportRow, 'number' | 'title'>): Text => msg('{code} · {title}', { code: codeOf(r), title: r.title });
 
 /**
@@ -88,7 +88,7 @@ export class ReportWork {
 
   constructor(
     readonly report: ReportContext,
-    /** Null when Turindane makes the change on its own (a scheduled job): no one is named as doing it. */
+    /** Null when Umusanzu Wanjye makes the change on its own (a scheduled job): no one is named as doing it. */
     readonly actor: AuthUser | null,
     readonly tx: Tx,
   ) {
@@ -201,7 +201,7 @@ export class ReportWorkflow {
   }
 
   /**
-   * A change Turindane makes on its own, from a scheduled job: no one to check, and no one named as doing it.
+   * A change Umusanzu Wanjye makes on its own, from a scheduled job: no one to check, and no one named as doing it.
    * The report is locked while the change runs, so it reads what people did meanwhile.
    */
   async runAsSystem<T>(id: string, change: (work: ReportWork) => T | Promise<T>): Promise<T> {
@@ -236,7 +236,7 @@ export class ReportWorkflow {
     const { report, before, tx, actor } = work;
     const orm = tx.orm.public;
     const patch: ReportPatch = { ...work.patch };
-    // The first thing anyone other than the reporter did with it. What Turindane does on its own is no response.
+    // The first thing anyone other than the reporter did with it. What Umusanzu Wanjye does on its own is no response.
     if (!before.firstResponseAt && work.events.some((e) => e.byId && e.byId !== report.authorId)) patch.firstResponseAt = work.at;
     // resolvedAt follows the status: set when it is marked resolved, cleared when it leaves that status.
     if (patch.status && patch.status !== before.status) patch.resolvedAt = patch.status === 'resolved' ? work.at : null;
