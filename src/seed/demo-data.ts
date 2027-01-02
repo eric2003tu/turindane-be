@@ -384,7 +384,7 @@ export function institutionAccount(users: User[], inst: Institution): string | u
  * Rwandan public institutions, each in charge of some report categories everywhere in the country.
  * The phone numbers are public short codes; an empty one means the demo lists no number. E-mail addresses are demo addresses.
  */
-const INSTITUTIONS: Institution[] = [
+export const INSTITUTIONS: Institution[] = [
   {
     id: "inst_rnp",
     name: "Rwanda National Police",
@@ -1867,6 +1867,18 @@ function coverageNotifications(users: User[], reports: Report[], alerts: Alert[]
   return out
 }
 
+/** The platform's settings before an administrator changes them: for the seed and the sample data alike. */
+export const STARTING_SETTINGS: DemoState["settings"] = {
+  allowAnonymous: true,
+  requirePhoto: true,
+  autoRouteToInstitutions: false,
+  smsAlerts: true,
+  emailDigest: true,
+  disabledCategories: [],
+  responseHours: 24,
+  resolveDays: 14,
+}
+
 /** The sample data as it is at a moment, in milliseconds. The same moment always gives the same data. */
 export function createSeed(at = Math.floor(Date.now() / 60_000) * 60_000): DemoState {
   anchor = at
@@ -1909,15 +1921,6 @@ export function createSeed(at = Math.floor(Date.now() / 60_000) * 60_000): DemoS
     modActions,
     feedback,
     audit: buildAudit({ users, reports, alerts, modActions, feedback }),
-    settings: {
-      allowAnonymous: true,
-      requirePhoto: true,
-      autoRouteToInstitutions: false,
-      smsAlerts: true,
-      emailDigest: true,
-      disabledCategories: [],
-      responseHours: 24,
-      resolveDays: 14,
-    },
+    settings: { ...STARTING_SETTINGS, disabledCategories: [...STARTING_SETTINGS.disabledCategories] },
   }
 }

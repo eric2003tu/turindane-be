@@ -15,7 +15,7 @@ npm install
 cp .env.example .env              # then set DATABASE_URL, and JWT_SECRET for anything shared
 docker compose up -d redis        # optional: without REDIS_URL the cache stays in memory
 npm run db:migrate                # creates the tables
-npm run db:seed                   # loads the demo data (replaces every row)
+npm run db:seed                   # Rwanda's places, the institutions and the system administrator
 npm run start:dev                 # http://localhost:4000
 ```
 
@@ -26,15 +26,13 @@ npm run start:dev                 # http://localhost:4000
 | OpenAPI JSON | `http://localhost:4000/docs-json` |
 | Liveness / readiness | `GET /health`, `GET /ready` |
 
-## Demo data
+## Seeding
 
-`npm run db:seed` loads all of Rwanda: 5 provinces, 30 districts and every sector and cell, with a leader for each office. That comes to about 3,000 people, 2,600 reports, 10 institutions, alerts, messages, ratings and an audit log. The seed runs in one transaction: if it fails, the database stays as it was. It refuses to run with `NODE_ENV=production`.
-
-Every demo account signs in with the password **`demo1234`**, or the value of `SEED_PASSWORD`.
+`npm run db:seed` loads Rwanda's administrative hierarchy (5 provinces, 30 districts, 416 sectors, 2,148 cells and their villages), adds the platform's settings and its 10 public institutions with the types of report each is in charge of, and creates the system administrator. It makes no other account and no report, and it never deletes a row: run it again and it adds only what is missing, so it is safe on a production database.
 
 ### The system administrator
 
-The account that runs the platform is not part of the demo data. Its email, password and name go in `.env`, never in the code:
+The account that runs the platform is the only one the seed makes. Its email, password and name go in `.env`, never in the code:
 
 ```bash
 SYSTEM_ADMIN_EMAIL=you@example.com
@@ -42,7 +40,11 @@ SYSTEM_ADMIN_PASSWORD=at-least-8-characters
 SYSTEM_ADMIN_NAME="Your Name"
 ```
 
-`npm run db:seed:admin` creates that account, or makes the account with that email an active administrator again with this password, and touches nothing else, so it also works on a production database. `npm run db:seed`, `npm run db:seed:geography` and the demo reset create it too, so reloading the demo data keeps it. It starts in Kimihurura, Gasabo, with no phone number: set both on the profile page.
+`npm run db:seed:admin` creates that account, or makes the account with that email an active administrator again with this password, and touches nothing else. `npm run db:seed`, `npm run db:seed:geography` and the demo reset create it too, so reloading the sample data keeps it. It starts in Kimihurura, Gasabo, with no phone number: set both on the profile page.
+
+### Sample data
+
+For a public demo, the sample world (a leader for every office, about 3,000 people, 2,600 reports, alerts, messages, ratings and an audit log) is loaded by the demo reset only: with `DEMO_RESET_ENABLED=true`, which the server refuses in production, an administrator calls `POST /api/admin/demo/reset`. It replaces every row, real accounts included, in one transaction. Its accounts sign in with the password **`demo1234`**:
 
 | Role | Email | Sees |
 | --- | --- | --- |
@@ -56,8 +58,6 @@ SYSTEM_ADMIN_NAME="Your Name"
 | Institution (WASAC) | `clarisse@demo.rw` | Water reports, anywhere |
 | Administrator | `diane@demo.rw` | Everything |
 | Administrator (safety) | `grace@demo.rw` | Everything; handles flagged posts |
-
-With `DEMO_RESET_ENABLED=true`, an administrator can reload the demo data from the API: `POST /api/admin/demo/reset`.
 
 ## How a report moves
 

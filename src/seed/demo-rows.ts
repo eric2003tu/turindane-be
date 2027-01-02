@@ -4,7 +4,8 @@ import { storeOptionalText, storeText } from '../common/text.js';
 import { provinceOf } from '../domain/catalog.js';
 import { areaMatcher } from '../domain/hierarchy.js';
 import type { Text } from '../domain/text.js';
-import type { CategoryId, DemoState, Place, Report, User } from '../domain/types.js';
+import type { DemoState, Place, Report, User } from '../domain/types.js';
+import { categoryRows, institutionRow } from './starting-rows.js';
 
 /**
  * The demo world (createSeed()) as rows for each table.
@@ -102,28 +103,11 @@ export function demoRows(state: DemoState, passwordHash: string) {
   const person = (id: string | undefined | null) => (id && userIds.has(id) ? id : null);
   const neighbours = new Neighbourhood(state.users.filter((u) => u.role === 'resident' && u.status === 'active'));
 
-  const institutions = state.institutions.map((i) => ({
-    id: i.id,
-    name: i.name,
-    shortName: i.shortName,
-    description: i.description,
-    phone: i.phone,
-    email: i.email,
-    address: i.address,
-    coverage: i.coverage,
-    cover: i.cover ?? null,
-    logo: i.logo ?? null,
-    // Set once the people exist: leader and institution point at each other.
-    leaderId: null,
-    createdAt: seededAt,
-    updatedAt: seededAt,
-  }));
+  // Leaders are set once the people exist: leader and institution point at each other.
+  const institutions = state.institutions.map((i) => institutionRow(i, seededAt));
   const leaders = state.institutions.flatMap((i) => (person(i.leaderId) ? [{ id: i.id, leaderId: i.leaderId! }] : []));
-
   // A type has one institution in charge of it.
-  const inCharge = new Map<CategoryId, string>();
-  for (const i of state.institutions) for (const c of i.categories) if (!inCharge.has(c)) inCharge.set(c, i.id);
-  const institutionCategories = [...inCharge].map(([category, institutionId]) => ({ category, institutionId }));
+  const institutionCategories = categoryRows(state.institutions);
 
   const users = state.users.map((u) => ({
     id: u.id,
