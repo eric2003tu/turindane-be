@@ -60,7 +60,9 @@ export class SettingsService {
     });
   }
 
-  async update(actor: AuthUser, patch: UpdateSettingsDto): Promise<Settings> {
+  async update(actor: AuthUser, body: UpdateSettingsDto): Promise<Settings> {
+    // Only what was sent: the request object has every field, and those left out are undefined.
+    const patch = Object.fromEntries(Object.entries(body).filter(([, value]) => value !== undefined)) as Partial<Settings>;
     const before = await this.get();
     const after: Settings = { ...before, ...patch };
     if (patch.disabledCategories) {
