@@ -1,4 +1,5 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { AuthorizationService } from '@nestjs/authorization';
 import type { Scalars } from '@prisma/orm-postgres/components/runtime';
 import { areaText, changesBetween, moment, yesNo, type AuditField } from '../audit/audit-changes.js';
@@ -7,8 +8,10 @@ import type { AuthUser } from '../auth/auth.types.js';
 import { CacheService } from '../cache/cache.service.js';
 import { pageWindow, toPage, type Page } from '../common/pagination.js';
 import { placeOf } from '../common/place.dto.js';
+import type { Env } from '../config/env.js';
 import { GEOGRAPHY } from '../domain/catalog.js';
 import { areaMatcher, sameUnit } from '../domain/hierarchy.js';
+import { normalizePhone } from '../domain/phone.js';
 import { msg } from '../domain/text.js';
 import type { Place } from '../domain/types.js';
 import { Database } from '../database/database.service.js';
@@ -16,6 +19,7 @@ import { MediaService } from '../media/media.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import type { Models } from '../prisma/contract.d.js';
 import { SettingsService } from '../settings/settings.service.js';
+import { SMS, SmsService, smsText } from '../sms/sms.service.js';
 import { toPersonDto } from '../users/users.mapper.js';
 import { UsersRepository } from '../users/users.repository.js';
 import { AlertPolicy } from './alert.policy.js';
@@ -65,7 +69,11 @@ export class AlertsService {
     private readonly media: MediaService,
     private readonly authorization: AuthorizationService,
     private readonly cache: CacheService,
+    private readonly sms: SmsService,
+    private readonly config: ConfigService<Env, true>,
   ) {}
+
+  private readonly logger = new Logger(AlertsService.name);
 
   async list(viewer: AuthUser | null, query: AlertsQueryDto): Promise<Page<AlertDto>> {
     if ((query.scope === 'mine' || query.scope === 'area') && !viewer) throw new ForbiddenException('Sign in to see alerts for you');
@@ -141,9 +149,12 @@ export class AlertsService {
     await this.media.assertUsable(actor, [input.cover]);
     const rules = await this.settings.get();
     const inArea = areaMatcher(input.area);
-    const residents = (await this.db.orm.User.select('id', 'district', 'sector', 'cell', 'village', 'prefSms').where({ role: 'resident', status: 'active' }).all()).filter((u) =>
+    const residents = (await this.db.orm.User.select('id', 'phone', 'district', 'sector', 'cell', 'village', 'prefSms').where({ role: 'resident', status: 'active' }).all()).filter((u) =>
       inArea(placeOf(u)),
     );
+    // A critical alert also goes out by SMS, when the platform settings allow it and Pindo is set up, to the
+    // residents who asked for texts and whose number can take one.
+    const textTo = input.severity === 'critical' && rules.smsAlerts && this.sms.available ? residents.filter((u) => u.prefSms && normalizePhone(u.phone)) : [];
     const { id, notified, texted } = await this.db.transaction(async (tx) => {
       const orm = tx.orm.public;
       const now = new Date();
@@ -172,8 +183,7 @@ export class AlertsService {
         actor.id,
         tx,
       );
-      // No SMS gateway is connected: the count is what would be sent, and it is audited.
-      const texted = critical && rules.smsAlerts ? residents.filter((u) => u.prefSms).length : 0;
+      const texted = textTo.length;
       await this.audit.record(
         {
           actorId: actor.id,
@@ -190,6 +200,16 @@ export class AlertsService {
       return { id: alert.id, notified, texted };
     });
     await this.cache.invalidate('alerts');
+    if (textTo.length) {
+      // Sent after the answer, a few at a time: the leader does not wait for hundreds of texts. Texts still
+      // queued when the server restarts are lost; the count sent is in the log.
+      const link = `${this.config.get('APP_URL', { infer: true }).replace(/\/$/, '')}/alerts/${id}`;
+      const text = smsText(SMS.alert, 'rw', { title: input.title, link });
+      void this.sms
+        .sendMany(textTo.map((u) => ({ phone: u.phone, text })))
+        .then(({ sent, failed }) => this.logger.log('Alert texted', { alertId: id, sent, failed }))
+        .catch((error: unknown) => this.logger.error('Alert texts stopped', { alertId: id, error: (error as Error).message }));
+    }
     return { alert: await this.get(actor, id), notified, texted };
   }
 

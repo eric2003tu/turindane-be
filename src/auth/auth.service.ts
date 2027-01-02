@@ -247,7 +247,7 @@ export class AuthService {
   private async sendResetSms(phone: string, language: Language): Promise<void> {
     const user = await this.onlyAccountWith(phone);
     if (!user || user.status === 'suspended') return;
-    await this.sms.send(phone, smsText(SMS.reset, language, { link: await this.newResetLink(user, new Date()) }));
+    await this.sms.send(phone, smsText(SMS.reset, language, { link: await this.newResetLink(user, new Date()) }), { asked: true });
   }
 
   /** A new reset link for the account; the ones sent before stop working. */

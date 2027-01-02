@@ -77,8 +77,31 @@ export const envSchema = z
      */
     RESET_LINKS_IN_CONSOLE: z.stringbool().default(false),
     /**
-     * No SMS service is connected yet. On a developer's machine, this writes text messages (sign-in codes,
-     * reset links) to the log so the phone flows can be tried. Refused in production.
+     * A Pindo API token (pindo.io: dashboard > profile > Security), for the text messages the app sends:
+     * sign-in codes, password reset links and critical alerts. Unset or empty: no text is sent, and codes
+     * by SMS stay off.
+     */
+    PINDO_TOKEN: z
+      .string()
+      .trim()
+      .transform((token) => token || undefined)
+      .optional(),
+    /** The sender ID people see, as approved in Pindo's dashboard (11 characters at most). Needed with PINDO_TOKEN. */
+    PINDO_SENDER: z
+      .string()
+      .trim()
+      .max(11)
+      .transform((sender) => sender || undefined)
+      .optional(),
+    PINDO_URL: z.url().default('https://api.pindo.io/v1/sms/'),
+    /**
+     * Texts people can ask for themselves (sign-in codes, reset links) sent in a day: a ceiling on what anyone
+     * abusing those forms can cost. Alerts are not counted. 0: no ceiling.
+     */
+    SMS_PER_DAY: z.coerce.number().int().nonnegative().default(300),
+    /**
+     * Local development without Pindo: writes text messages (sign-in codes, reset links) to the log so the
+     * phone flows can be tried. Refused in production.
      */
     SMS_CODES_IN_CONSOLE: z.stringbool().default(false),
     /**
@@ -105,6 +128,9 @@ export const envSchema = z
     }
     if (env.NODE_ENV === 'production' && env.RESET_LINKS_IN_CONSOLE) {
       ctx.addIssue({ code: 'custom', path: ['RESET_LINKS_IN_CONSOLE'], message: 'Reset links stay out of the logs in production' });
+    }
+    if (env.PINDO_TOKEN && !env.PINDO_SENDER) {
+      ctx.addIssue({ code: 'custom', path: ['PINDO_SENDER'], message: 'PINDO_SENDER is needed with PINDO_TOKEN: the sender ID approved in Pindo' });
     }
     if (env.NODE_ENV === 'production' && env.SMS_CODES_IN_CONSOLE) {
       ctx.addIssue({ code: 'custom', path: ['SMS_CODES_IN_CONSOLE'], message: 'Text messages stay out of the logs in production' });

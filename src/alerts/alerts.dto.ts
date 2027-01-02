@@ -84,5 +84,5 @@ export class AlertReachDto {
 export class SentAlertDto {
   @ApiProperty({ type: AlertDto }) alert: AlertDto;
   @ApiProperty({ description: 'Residents notified in the app (those who turned area alerts off are not)' }) notified: number;
-  @ApiProperty({ description: 'Residents who asked for critical alerts by SMS' }) texted: number;
+  @ApiProperty({ description: 'Residents being texted about this critical alert: those who asked for SMS, when the settings allow it and Pindo is set up' }) texted: number;
 }

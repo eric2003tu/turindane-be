@@ -52,7 +52,10 @@ export class PhoneCodesService {
       await tx.orm.public.PhoneCode.where({ phone, usedAt: null }).updateAll({ usedAt: now });
       await tx.orm.public.PhoneCode.create({ phone, codeHash: hashOf(phone, code).toString('hex'), expiresAt });
     });
-    await this.sms.send(phone, smsText(SMS.code, language, { code }));
+    // Telling someone a code is on its way when Pindo refused it would leave them waiting for nothing.
+    if (!(await this.sms.send(phone, smsText(SMS.code, language, { code }), { asked: true }))) {
+      throw new ServiceUnavailableException('The code could not be sent. Try again in a few minutes.');
+    }
     return { phone, sentTo: maskPhone(phone), expiresAt, codesLeft };
   }
 
