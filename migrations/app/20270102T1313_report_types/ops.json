@@ -1,0 +1,261 @@
+[
+  {
+    "id": "dropCheckConstraint.InstitutionCategory.InstitutionCategory_category_check_8a60dc31",
+    "label": "Drop check constraint \"InstitutionCategory_category_check_8a60dc31\" on \"InstitutionCategory\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "InstitutionCategory_category_check_8a60dc31",
+        "table": "InstitutionCategory"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"InstitutionCategory_category_check_8a60dc31\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "InstitutionCategory_category_check_8a60dc31",
+          "public",
+          "\"public\".\"InstitutionCategory\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"InstitutionCategory_category_check_8a60dc31\" on \"InstitutionCategory\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"InstitutionCategory_category_check_8a60dc31\"",
+        "sql": "ALTER TABLE \"public\".\"InstitutionCategory\" DROP CONSTRAINT \"InstitutionCategory_category_check_8a60dc31\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"InstitutionCategory_category_check_8a60dc31\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "InstitutionCategory_category_check_8a60dc31",
+          "public",
+          "\"public\".\"InstitutionCategory\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"InstitutionCategory_category_check_8a60dc31\" on \"InstitutionCategory\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropCheckConstraint.Report.Report_category_check_8a60dc31",
+    "label": "Drop check constraint \"Report_category_check_8a60dc31\" on \"Report\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "Report_category_check_8a60dc31",
+        "table": "Report"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Report_category_check_8a60dc31\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Report_category_check_8a60dc31",
+          "public",
+          "\"public\".\"Report\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"Report_category_check_8a60dc31\" on \"Report\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"Report_category_check_8a60dc31\"",
+        "sql": "ALTER TABLE \"public\".\"Report\" DROP CONSTRAINT \"Report_category_check_8a60dc31\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"Report_category_check_8a60dc31\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Report_category_check_8a60dc31",
+          "public",
+          "\"public\".\"Report\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Report_category_check_8a60dc31\" on \"Report\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropCheckConstraint.Settings.Settings_disabledCategories_check_3d1975d0",
+    "label": "Drop check constraint \"Settings_disabledCategories_check_3d1975d0\" on \"Settings\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "Settings_disabledCategories_check_3d1975d0",
+        "table": "Settings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Settings_disabledCategories_check_3d1975d0\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Settings_disabledCategories_check_3d1975d0",
+          "public",
+          "\"public\".\"Settings\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"Settings_disabledCategories_check_3d1975d0\" on \"Settings\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"Settings_disabledCategories_check_3d1975d0\"",
+        "sql": "ALTER TABLE \"public\".\"Settings\" DROP CONSTRAINT \"Settings_disabledCategories_check_3d1975d0\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"Settings_disabledCategories_check_3d1975d0\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Settings_disabledCategories_check_3d1975d0",
+          "public",
+          "\"public\".\"Settings\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Settings_disabledCategories_check_3d1975d0\" on \"Settings\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.ReportType",
+    "label": "Create table \"ReportType\"",
+    "summary": "Creates table \"ReportType\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "ReportType"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"ReportType\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ReportType\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"ReportType\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"ReportType\"",
+        "sql": "CREATE TABLE \"public\".\"ReportType\" (\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"description\" text NOT NULL,\n  \"descriptionFr\" text NOT NULL,\n  \"descriptionRw\" text NOT NULL,\n  \"group\" text NOT NULL,\n  \"icon\" text NOT NULL,\n  \"id\" text NOT NULL,\n  \"label\" text NOT NULL,\n  \"labelFr\" text NOT NULL,\n  \"labelRw\" text NOT NULL,\n  \"sensitive\" bool NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  \"urgent\" bool NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"report_type_id_format_f6eafc9e\" CHECK (\"id\" ~ '^[a-z0-9]+(-[a-z0-9]+)*$')\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"ReportType\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"ReportType\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"ReportType\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.Institution.website",
+    "label": "Add column \"website\" to \"Institution\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "website",
+        "table": "Institution"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"website\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Institution",
+          "website"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"website\" on \"Institution\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"website\"",
+        "sql": "ALTER TABLE \"public\".\"Institution\" ADD COLUMN \"website\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"website\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Institution",
+          "website"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"website\" on \"Institution\""
+        }
+      },
+      {
+        "description": "verify column \"website\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Institution",
+          "website",
+          "text"
+        ]
+      }
+    ]
+  }
+]

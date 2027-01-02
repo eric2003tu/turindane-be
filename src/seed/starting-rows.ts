@@ -12,6 +12,7 @@ export function institutionRow(i: Institution, at: Date) {
     email: i.email,
     address: i.address,
     coverage: i.coverage,
+    website: i.website ?? null,
     cover: i.cover ?? null,
     logo: i.logo ?? null,
     leaderId: null,

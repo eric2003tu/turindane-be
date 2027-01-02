@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'dd023fb10b67c96ecc975c97dbd1d73ffb77e0454fdf5cd1e9bab42e67ef32d3'>;
+  StorageHashBase<'b408d0e3bcf531c5360e5ff6f06713fb2c33862af8fe3dce088933740b0c21d5'>;
 export type ExecutionHash =
-  ExecutionHashBase<'d372e9346b975e369dc51ee159042cf6c8992a5877d6c2e53d2a39f21ac9ccd2'>;
+  ExecutionHashBase<'329706a246e333ff3955c0e4f94265cc4c522a7eca80ff5edaa9114bfeb692c7'>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
 
@@ -329,44 +329,6 @@ type FieldTypeOverrides = {
           readonly input: 'idea' | 'problem' | 'praise';
         };
       };
-      readonly InstitutionCategory: {
-        readonly category: {
-          readonly output:
-            | 'theft'
-            | 'burglary'
-            | 'assault'
-            | 'vandalism'
-            | 'suspicious'
-            | 'traffic'
-            | 'road'
-            | 'lighting'
-            | 'water'
-            | 'fire'
-            | 'medical'
-            | 'security'
-            | 'disaster'
-            | 'noise'
-            | 'other'
-            | 'abuse';
-          readonly input:
-            | 'theft'
-            | 'burglary'
-            | 'assault'
-            | 'vandalism'
-            | 'suspicious'
-            | 'traffic'
-            | 'road'
-            | 'lighting'
-            | 'water'
-            | 'fire'
-            | 'medical'
-            | 'security'
-            | 'disaster'
-            | 'noise'
-            | 'other'
-            | 'abuse';
-        };
-      };
       readonly Message: {
         readonly followUpLevel: {
           readonly output: 'village' | 'cell' | 'sector' | 'district' | 'province' | 'country';
@@ -402,42 +364,6 @@ type FieldTypeOverrides = {
         };
       };
       readonly Report: {
-        readonly category: {
-          readonly output:
-            | 'theft'
-            | 'burglary'
-            | 'assault'
-            | 'vandalism'
-            | 'suspicious'
-            | 'traffic'
-            | 'road'
-            | 'lighting'
-            | 'water'
-            | 'fire'
-            | 'medical'
-            | 'security'
-            | 'disaster'
-            | 'noise'
-            | 'other'
-            | 'abuse';
-          readonly input:
-            | 'theft'
-            | 'burglary'
-            | 'assault'
-            | 'vandalism'
-            | 'suspicious'
-            | 'traffic'
-            | 'road'
-            | 'lighting'
-            | 'water'
-            | 'fire'
-            | 'medical'
-            | 'security'
-            | 'disaster'
-            | 'noise'
-            | 'other'
-            | 'abuse';
-        };
         readonly level: {
           readonly output: 'village' | 'cell' | 'sector' | 'district' | 'province' | 'country';
           readonly input: 'village' | 'cell' | 'sector' | 'district' | 'province' | 'country';
@@ -481,44 +407,6 @@ type FieldTypeOverrides = {
         readonly stage: {
           readonly output: 'report' | 'update' | 'after';
           readonly input: 'report' | 'update' | 'after';
-        };
-      };
-      readonly Settings: {
-        readonly disabledCategories: {
-          readonly output:
-            | 'theft'
-            | 'burglary'
-            | 'assault'
-            | 'vandalism'
-            | 'suspicious'
-            | 'traffic'
-            | 'road'
-            | 'lighting'
-            | 'water'
-            | 'fire'
-            | 'medical'
-            | 'security'
-            | 'disaster'
-            | 'noise'
-            | 'other'
-            | 'abuse';
-          readonly input:
-            | 'theft'
-            | 'burglary'
-            | 'assault'
-            | 'vandalism'
-            | 'suspicious'
-            | 'traffic'
-            | 'road'
-            | 'lighting'
-            | 'water'
-            | 'fire'
-            | 'medical'
-            | 'security'
-            | 'disaster'
-            | 'noise'
-            | 'other'
-            | 'abuse';
         };
       };
       readonly User: {
@@ -592,44 +480,6 @@ type ColumnTypeOverrides = {
         readonly input: 'idea' | 'problem' | 'praise';
       };
     };
-    readonly InstitutionCategory: {
-      readonly category: {
-        readonly output:
-          | 'theft'
-          | 'burglary'
-          | 'assault'
-          | 'vandalism'
-          | 'suspicious'
-          | 'traffic'
-          | 'road'
-          | 'lighting'
-          | 'water'
-          | 'fire'
-          | 'medical'
-          | 'security'
-          | 'disaster'
-          | 'noise'
-          | 'other'
-          | 'abuse';
-        readonly input:
-          | 'theft'
-          | 'burglary'
-          | 'assault'
-          | 'vandalism'
-          | 'suspicious'
-          | 'traffic'
-          | 'road'
-          | 'lighting'
-          | 'water'
-          | 'fire'
-          | 'medical'
-          | 'security'
-          | 'disaster'
-          | 'noise'
-          | 'other'
-          | 'abuse';
-      };
-    };
     readonly Message: {
       readonly followUpLevel: {
         readonly output: 'village' | 'cell' | 'sector' | 'district' | 'province' | 'country';
@@ -665,42 +515,6 @@ type ColumnTypeOverrides = {
       };
     };
     readonly Report: {
-      readonly category: {
-        readonly output:
-          | 'theft'
-          | 'burglary'
-          | 'assault'
-          | 'vandalism'
-          | 'suspicious'
-          | 'traffic'
-          | 'road'
-          | 'lighting'
-          | 'water'
-          | 'fire'
-          | 'medical'
-          | 'security'
-          | 'disaster'
-          | 'noise'
-          | 'other'
-          | 'abuse';
-        readonly input:
-          | 'theft'
-          | 'burglary'
-          | 'assault'
-          | 'vandalism'
-          | 'suspicious'
-          | 'traffic'
-          | 'road'
-          | 'lighting'
-          | 'water'
-          | 'fire'
-          | 'medical'
-          | 'security'
-          | 'disaster'
-          | 'noise'
-          | 'other'
-          | 'abuse';
-      };
       readonly level: {
         readonly output: 'village' | 'cell' | 'sector' | 'district' | 'province' | 'country';
         readonly input: 'village' | 'cell' | 'sector' | 'district' | 'province' | 'country';
@@ -744,44 +558,6 @@ type ColumnTypeOverrides = {
       readonly stage: {
         readonly output: 'report' | 'update' | 'after';
         readonly input: 'report' | 'update' | 'after';
-      };
-    };
-    readonly Settings: {
-      readonly disabledCategories: {
-        readonly output:
-          | 'theft'
-          | 'burglary'
-          | 'assault'
-          | 'vandalism'
-          | 'suspicious'
-          | 'traffic'
-          | 'road'
-          | 'lighting'
-          | 'water'
-          | 'fire'
-          | 'medical'
-          | 'security'
-          | 'disaster'
-          | 'noise'
-          | 'other'
-          | 'abuse';
-        readonly input:
-          | 'theft'
-          | 'burglary'
-          | 'assault'
-          | 'vandalism'
-          | 'suspicious'
-          | 'traffic'
-          | 'road'
-          | 'lighting'
-          | 'water'
-          | 'fire'
-          | 'medical'
-          | 'security'
-          | 'disaster'
-          | 'noise'
-          | 'other'
-          | 'abuse';
       };
     };
     readonly User: {
@@ -906,6 +682,7 @@ export namespace Models {
     phone: FieldOutputTypes['public']['Institution']['phone'];
     shortName: FieldOutputTypes['public']['Institution']['shortName'];
     updatedAt: FieldOutputTypes['public']['Institution']['updatedAt'];
+    website: FieldOutputTypes['public']['Institution']['website'];
     categories: public_InstitutionCategory[];
     leader: public_User | null;
     readonly [RelationKeys]?: 'categories' | 'leader';
@@ -1133,6 +910,22 @@ export namespace Models {
     report: public_Report;
     readonly [RelationKeys]?: 'by' | 'report';
   };
+  export type public_ReportType = {
+    createdAt: FieldOutputTypes['public']['ReportType']['createdAt'];
+    description: FieldOutputTypes['public']['ReportType']['description'];
+    descriptionFr: FieldOutputTypes['public']['ReportType']['descriptionFr'];
+    descriptionRw: FieldOutputTypes['public']['ReportType']['descriptionRw'];
+    group: FieldOutputTypes['public']['ReportType']['group'];
+    icon: FieldOutputTypes['public']['ReportType']['icon'];
+    id: FieldOutputTypes['public']['ReportType']['id'];
+    label: FieldOutputTypes['public']['ReportType']['label'];
+    labelFr: FieldOutputTypes['public']['ReportType']['labelFr'];
+    labelRw: FieldOutputTypes['public']['ReportType']['labelRw'];
+    sensitive: FieldOutputTypes['public']['ReportType']['sensitive'];
+    updatedAt: FieldOutputTypes['public']['ReportType']['updatedAt'];
+    urgent: FieldOutputTypes['public']['ReportType']['urgent'];
+    readonly [RelationKeys]?: never;
+  };
   export type public_ReportUpvote = {
     createdAt: FieldOutputTypes['public']['ReportUpvote']['createdAt'];
     reportId: FieldOutputTypes['public']['ReportUpvote']['reportId'];
@@ -1243,6 +1036,7 @@ export declare const models: {
     ReportEvent: Models.public_ReportEvent;
     ReportFollower: Models.public_ReportFollower;
     ReportPhoto: Models.public_ReportPhoto;
+    ReportType: Models.public_ReportType;
     ReportUpvote: Models.public_ReportUpvote;
     RevokedTokenFamily: Models.public_RevokedTokenFamily;
     Sector: Models.public_Sector;
@@ -1882,6 +1676,12 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly nullable: false;
                   readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly website: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
               };
@@ -3508,6 +3308,94 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly ReportType: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly description: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly descriptionFr: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly descriptionRw: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly group: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly icon: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly label: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly labelFr: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly labelRw: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly sensitive: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly updatedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly urgent: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [];
+              foreignKeys: readonly [];
+            };
             readonly ReportUpvote: {
               columns: {
                 readonly createdAt: {
@@ -4116,27 +4004,6 @@ type ContractBase = Omit<
                 'system',
               ];
             };
-            readonly Category: {
-              readonly kind: 'valueSet';
-              readonly values: readonly [
-                'theft',
-                'burglary',
-                'assault',
-                'vandalism',
-                'suspicious',
-                'traffic',
-                'road',
-                'lighting',
-                'water',
-                'fire',
-                'medical',
-                'security',
-                'disaster',
-                'noise',
-                'other',
-                'abuse',
-              ];
-            };
             readonly EventKind: {
               readonly kind: 'valueSet';
               readonly values: readonly [
@@ -4268,6 +4135,10 @@ type ContractBase = Omit<
     readonly ReportPhoto: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'ReportPhoto';
+    };
+    readonly ReportType: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'ReportType';
     };
     readonly ReportUpvote: {
       readonly namespace: 'public' & NamespaceId;
@@ -4802,6 +4673,10 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                 };
               };
+              readonly website: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
             };
             readonly relations: {
               readonly categories: {
@@ -4842,6 +4717,7 @@ type ContractBase = Omit<
                 readonly phone: { readonly column: 'phone' };
                 readonly shortName: { readonly column: 'shortName' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
+                readonly website: { readonly column: 'website' };
               };
             };
           };
@@ -6149,6 +6025,90 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly ReportType: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly description: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly descriptionFr: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly descriptionRw: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly group: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly icon: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly label: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly labelFr: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly labelRw: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly sensitive: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly urgent: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'ReportType';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly description: { readonly column: 'description' };
+                readonly descriptionFr: { readonly column: 'descriptionFr' };
+                readonly descriptionRw: { readonly column: 'descriptionRw' };
+                readonly group: { readonly column: 'group' };
+                readonly icon: { readonly column: 'icon' };
+                readonly id: { readonly column: 'id' };
+                readonly label: { readonly column: 'label' };
+                readonly labelFr: { readonly column: 'labelFr' };
+                readonly labelRw: { readonly column: 'labelRw' };
+                readonly sensitive: { readonly column: 'sensitive' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+                readonly urgent: { readonly column: 'urgent' };
+              };
+            };
+          };
           readonly ReportUpvote: {
             readonly fields: {
               readonly createdAt: {
@@ -6641,27 +6601,6 @@ type ContractBase = Omit<
               { readonly name: 'system'; readonly value: 'system' },
             ];
           };
-          readonly Category: {
-            readonly codecId: 'pg/text@1';
-            readonly members: readonly [
-              { readonly name: 'theft'; readonly value: 'theft' },
-              { readonly name: 'burglary'; readonly value: 'burglary' },
-              { readonly name: 'assault'; readonly value: 'assault' },
-              { readonly name: 'vandalism'; readonly value: 'vandalism' },
-              { readonly name: 'suspicious'; readonly value: 'suspicious' },
-              { readonly name: 'traffic'; readonly value: 'traffic' },
-              { readonly name: 'road'; readonly value: 'road' },
-              { readonly name: 'lighting'; readonly value: 'lighting' },
-              { readonly name: 'water'; readonly value: 'water' },
-              { readonly name: 'fire'; readonly value: 'fire' },
-              { readonly name: 'medical'; readonly value: 'medical' },
-              { readonly name: 'security'; readonly value: 'security' },
-              { readonly name: 'disaster'; readonly value: 'disaster' },
-              { readonly name: 'noise'; readonly value: 'noise' },
-              { readonly name: 'other'; readonly value: 'other' },
-              { readonly name: 'abuse'; readonly value: 'abuse' },
-            ];
-          };
           readonly EventKind: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
@@ -6776,24 +6715,6 @@ type ContractBase = Omit<
             { readonly name: 'messages'; readonly value: 'messages' },
             { readonly name: 'feedback'; readonly value: 'feedback' },
             { readonly name: 'system'; readonly value: 'system' },
-          ];
-          readonly Category: readonly [
-            { readonly name: 'theft'; readonly value: 'theft' },
-            { readonly name: 'burglary'; readonly value: 'burglary' },
-            { readonly name: 'assault'; readonly value: 'assault' },
-            { readonly name: 'vandalism'; readonly value: 'vandalism' },
-            { readonly name: 'suspicious'; readonly value: 'suspicious' },
-            { readonly name: 'traffic'; readonly value: 'traffic' },
-            { readonly name: 'road'; readonly value: 'road' },
-            { readonly name: 'lighting'; readonly value: 'lighting' },
-            { readonly name: 'water'; readonly value: 'water' },
-            { readonly name: 'fire'; readonly value: 'fire' },
-            { readonly name: 'medical'; readonly value: 'medical' },
-            { readonly name: 'security'; readonly value: 'security' },
-            { readonly name: 'disaster'; readonly value: 'disaster' },
-            { readonly name: 'noise'; readonly value: 'noise' },
-            { readonly name: 'other'; readonly value: 'other' },
-            { readonly name: 'abuse'; readonly value: 'abuse' },
           ];
           readonly EventKind: readonly [
             { readonly name: 'created'; readonly value: 'created' },
@@ -7262,6 +7183,35 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'ReportPhoto';
             readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'ReportType';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly onUpdate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'ReportType';
+            readonly field: 'updatedAt';
             readonly namespace: 'public';
           };
         },

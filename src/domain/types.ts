@@ -5,23 +5,8 @@ export type Role = "resident" | "leader" | "institution" | "admin"
 
 export type ReportStatus = "received" | "in_progress" | "resolved" | "closed"
 export type Priority = "low" | "medium" | "high" | "critical"
-export type CategoryId =
-  | "theft"
-  | "burglary"
-  | "assault"
-  | "vandalism"
-  | "suspicious"
-  | "traffic"
-  | "road"
-  | "lighting"
-  | "water"
-  | "fire"
-  | "medical"
-  | "security"
-  | "disaster"
-  | "noise"
-  | "other"
-  | "abuse"
+/** A report type: one of the app's own (BUILT_IN_CATEGORIES in catalog.ts) or one an administrator added. */
+export type CategoryId = string
 
 /** Levels of local government a report climbs, from the village up to the national level. */
 export type AdminLevel = "village" | "cell" | "sector" | "district" | "province" | "country"
@@ -73,6 +58,8 @@ export interface Institution {
   email: string
   address: string
   coverage: string[]
+  /** Its own website, as https://… */
+  website?: string
   /** Public path of a cover photo from the photo library. */
   cover?: string
   /** A logo an administrator uploaded (a photo-store reference). Without one the app draws the institution's mark. */

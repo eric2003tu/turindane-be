@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Scalars } from '@prisma/orm-postgres/components/runtime';
 import { CacheService } from '../cache/cache.service.js';
-import { CATEGORIES } from '../domain/catalog.js';
+import { CATEGORY_IDS } from '../domain/catalog.js';
 import type { CategoryId } from '../domain/types.js';
 import { Database } from '../database/database.service.js';
 import type { Models } from '../prisma/contract.d.js';
@@ -15,7 +15,8 @@ export interface Institution extends InstitutionRow {
   staff: number;
 }
 
-const CATALOG_ORDER = CATEGORIES.map((c) => c.id);
+// Every type in catalog order, the ones administrators added included (filled in place).
+const CATALOG_ORDER = CATEGORY_IDS;
 
 /**
  * Institutions change rarely and are read on almost every request that

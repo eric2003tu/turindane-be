@@ -12,6 +12,6 @@ import { InstitutionsService } from './institutions.service.js';
   imports: [AuditModule, MediaModule, NotificationsModule, UsersModule],
   controllers: [InstitutionsController],
   providers: [InstitutionsService, InstitutionsRepository, InstitutionPolicy],
-  exports: [InstitutionsRepository],
+  exports: [InstitutionsRepository, InstitutionsService],
 })
 export class InstitutionsModule {}

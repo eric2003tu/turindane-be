@@ -22,6 +22,7 @@ import {
 import { PageQueryDto } from '../common/pagination.js';
 import { PlaceDto, PlaceResponseDto } from '../common/place.dto.js';
 import { optional, QueryBoolean, QueryList } from '../common/query.js';
+import { IsReportType } from '../common/report-type.validator.js';
 import { ApiText, MsgDto } from '../common/text.js';
 import { LEVELS, MAX_REPORT_PHOTOS, PRIORITIES, STATUSES } from '../domain/catalog.js';
 import type { Text } from '../domain/text.js';
@@ -108,7 +109,7 @@ export class PublicReportDto {
   @ApiProperty({ example: 'TR-3042' }) code: string;
   @ApiProperty() title: string;
   @ApiProperty() description: string;
-  @ApiProperty({ enum: CATEGORY_IDS }) category: CategoryId;
+  @ApiProperty({ type: String }) category: CategoryId;
   @ApiProperty({ enum: STATUS_IDS }) status: ReportStatus;
   @ApiProperty({ description: 'Theft, assault, a medical emergency and the like: the exact place and the photos stay off the page' }) sensitive: boolean;
   @ApiProperty({ type: PublicPlaceDto }) place: PublicPlaceDto;
@@ -131,7 +132,7 @@ export class ReportSummaryDto {
   @ApiProperty({ example: 'TR-3042' }) code: string;
   @ApiProperty() title: string;
   @ApiProperty() description: string;
-  @ApiProperty({ enum: CATEGORY_IDS }) category: CategoryId;
+  @ApiProperty({ type: String }) category: CategoryId;
   @ApiProperty({ enum: PRIORITY_IDS }) priority: Priority;
   @ApiProperty({ enum: STATUS_IDS }) status: ReportStatus;
   @ApiProperty({ type: PlaceResponseDto }) place: PlaceResponseDto;
@@ -208,7 +209,7 @@ export class ActivityReportDto {
   @ApiProperty() id: string;
   @ApiProperty({ example: 'TR-3042' }) code: string;
   @ApiProperty() title: string;
-  @ApiProperty({ enum: CATEGORY_IDS }) category: CategoryId;
+  @ApiProperty({ type: String }) category: CategoryId;
   @ApiProperty({ enum: STATUSES.map((s) => s.id) }) status: ReportStatus;
 }
 
@@ -325,7 +326,7 @@ export class MapPinDto {
   @ApiProperty() id: string;
   @ApiProperty() code: string;
   @ApiProperty() title: string;
-  @ApiProperty({ enum: CATEGORY_IDS }) category: CategoryId;
+  @ApiProperty({ type: String }) category: CategoryId;
   @ApiProperty({ enum: PRIORITY_IDS }) priority: Priority;
   @ApiProperty({ enum: STATUS_IDS }) status: ReportStatus;
   @ApiProperty() district: string;
@@ -401,7 +402,7 @@ export class ReportsQueryDto extends PageQueryDto {
   scope: ReportScope = 'all';
 
   @ApiPropertyOptional({ enum: STATUS_IDS, isArray: true }) @QueryList(STATUS_IDS) status?: ReportStatus[];
-  @ApiPropertyOptional({ enum: CATEGORY_IDS, isArray: true }) @QueryList(CATEGORY_IDS) category?: CategoryId[];
+  @ApiPropertyOptional({ type: String, isArray: true }) @QueryList(CATEGORY_IDS, 200) category?: CategoryId[];
   @ApiPropertyOptional({ enum: PRIORITY_IDS, isArray: true }) @QueryList(PRIORITY_IDS) priority?: Priority[];
   @ApiPropertyOptional({ enum: LEVELS, isArray: true, description: 'The level handling it' }) @QueryList(LEVELS) level?: AdminLevel[];
   @ApiPropertyOptional() @ValidateIf(optional) @IsString() @MaxLength(60) province?: string;
@@ -450,7 +451,7 @@ export class ReportGroupDto {
 
 export class MapQueryDto {
   @ApiPropertyOptional({ enum: STATUS_IDS, isArray: true, description: 'Default: every status but closed' }) @QueryList(STATUS_IDS) status?: ReportStatus[];
-  @ApiPropertyOptional({ enum: CATEGORY_IDS, isArray: true }) @QueryList(CATEGORY_IDS) category?: CategoryId[];
+  @ApiPropertyOptional({ type: String, isArray: true }) @QueryList(CATEGORY_IDS, 200) category?: CategoryId[];
   @ApiPropertyOptional() @ValidateIf(optional) @IsString() @MaxLength(60) district?: string;
   @ApiPropertyOptional() @ValidateIf(optional) @IsString() @MaxLength(60) sector?: string;
 }
@@ -475,7 +476,7 @@ export class LocationInputDto {
 export class CreateReportDto {
   @ApiProperty() @Transform(trim) @IsString() @Length(5, 140) title: string;
   @ApiProperty() @Transform(trim) @IsString() @Length(10, 4000) description: string;
-  @ApiProperty({ enum: CATEGORY_IDS }) @IsIn(CATEGORY_IDS) category: CategoryId;
+  @ApiProperty({ type: String }) @IsReportType() category: CategoryId;
   @ApiProperty({ enum: PRIORITY_IDS }) @IsIn(PRIORITY_IDS) priority: Priority;
   @ApiProperty({ type: PlaceDto }) @ValidateNested() @Type(() => PlaceDto) place: PlaceDto;
   @ApiProperty({ example: 'Near the Kibagabaga market gate' }) @Transform(trim) @IsString() @Length(2, 200) address: string;
@@ -519,7 +520,7 @@ export class StatusChangeDto {
 }
 
 export class CategoryChangeDto {
-  @ApiProperty({ enum: CATEGORY_IDS }) @IsIn(CATEGORY_IDS) category: CategoryId;
+  @ApiProperty({ type: String }) @IsReportType() category: CategoryId;
 }
 
 export class PriorityChangeDto {

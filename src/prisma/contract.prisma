@@ -48,26 +48,6 @@ enum Priority {
   critical = "critical"
 }
 
-enum Category {
-  @@type("pg/text@1")
-  theft      = "theft"
-  burglary   = "burglary"
-  assault    = "assault"
-  vandalism  = "vandalism"
-  suspicious = "suspicious"
-  traffic    = "traffic"
-  road       = "road"
-  lighting   = "lighting"
-  water      = "water"
-  fire       = "fire"
-  medical    = "medical"
-  security   = "security"
-  disaster   = "disaster"
-  noise      = "noise"
-  other      = "other"
-  abuse      = "abuse"
-}
-
 enum PhotoStage {
   @@type("pg/text@1")
   report = "report"
@@ -195,6 +175,8 @@ model Institution {
   coverage    String[]
   cover       String?
   logo        String?
+  /// Its own website, as https://…
+  website     String?
   /// The staff member leaders and administrators reach it through. One person leads one institution.
   leaderId    String?  @unique
   leader      User?    @relation(fields: [leaderId], references: [id], onDelete: SetNull)
@@ -205,11 +187,40 @@ model Institution {
 
 /// Report types an institution is in charge of. A type has at most one institution in charge.
 model InstitutionCategory {
-  category      Category    @id
+  /// A report type: one of the app's own (src/domain/catalog.ts) or a ReportType an administrator added.
+  category      String      @id
   institutionId String
   institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
 
   @@index([institutionId])
+}
+
+/**
+ * A report type an administrator added, beside the app's own (src/domain/catalog.ts). Its words are kept in
+ * the three languages, as the administrator wrote them. The institution in charge of it is an
+ * InstitutionCategory row, as for the app's own types.
+ */
+model ReportType {
+  /// A short name in lowercase letters, digits and dashes: "illegal-dumping". It never changes.
+  id            String   @id
+  label         String
+  labelFr       String
+  labelRw       String
+  description   String
+  descriptionFr String
+  descriptionRw String
+  /// The picture shown beside it: a name from the frontend's fixed set (lib/report-types.ts).
+  icon          String
+  /// An emergency: people are told to call 112 first, and a photo is never required.
+  urgent        Boolean
+  /// Its public page names only the sector and district, and shows no photos and no steps.
+  sensitive     Boolean
+  /// Where it is listed in the report form: safety, emergency, roads, services, health or government.
+  group         String
+  createdAt     temporal.CreatedAt
+  updatedAt     temporal.UpdatedAt
+
+  @@check(expression: sql`"id" ~ '^[a-z0-9]+(-[a-z0-9]+)*$'`, name: "report_type_id_format")
 }
 
 /* ── Reports ──────────────────────────────────────────────── */
@@ -220,7 +231,8 @@ model Report {
   number           Int          @unique @default(autoincrement())
   title            String
   description      String
-  category         Category
+  /// A report type: one of the app's own (src/domain/catalog.ts) or a ReportType an administrator added.
+  category         String
   priority         Priority
   status           ReportStatus
   +Located
@@ -520,7 +532,7 @@ model Settings {
   autoRouteToInstitutions Boolean
   smsAlerts               Boolean
   emailDigest             Boolean
-  disabledCategories      Category[]
+  disabledCategories      String[]
   /// No longer read: the targets below replaced it. Kept, with a default, while an older API still writes it.
   responseHours           Int        @default(24)
   /// Minutes a report may wait for its first response before it counts as overdue, by priority. A critical

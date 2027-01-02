@@ -3,8 +3,8 @@ import { Transform } from 'class-transformer';
 import { IsDateString, IsIn, IsString, MaxLength, ValidateIf } from 'class-validator';
 import { PageQueryDto } from '../common/pagination.js';
 import { optional } from '../common/query.js';
+import { IsReportType } from '../common/report-type.validator.js';
 import type { CategoryId } from '../domain/types.js';
-import { CATEGORY_IDS } from '../settings/settings.dto.js';
 import { PersonDto } from '../users/users.dto.js';
 
 export const PHOTO_STAGES = ['report', 'update', 'after'] as const;
@@ -12,7 +12,7 @@ export type PhotoStage = (typeof PHOTO_STAGES)[number];
 
 export class PhotosQueryDto extends PageQueryDto {
   @ApiPropertyOptional({ enum: PHOTO_STAGES }) @ValidateIf(optional) @IsIn(PHOTO_STAGES) stage?: PhotoStage;
-  @ApiPropertyOptional({ enum: CATEGORY_IDS, description: 'The report’s category' }) @ValidateIf(optional) @IsIn(CATEGORY_IDS) category?: CategoryId;
+  @ApiPropertyOptional({ type: String, description: 'The report’s category' }) @ValidateIf(optional) @IsReportType() category?: CategoryId;
   @ApiPropertyOptional({ description: 'The report’s district' }) @ValidateIf(optional) @IsString() district?: string;
   @ApiPropertyOptional({ enum: ['resident', 'staff'], description: 'Added by a resident, or by someone handling the report' })
   @ValidateIf(optional)
@@ -33,7 +33,7 @@ export class PhotoReportDto {
   @ApiProperty() id: string;
   @ApiProperty({ example: 'TR-3042' }) code: string;
   @ApiProperty() title: string;
-  @ApiProperty({ enum: CATEGORY_IDS }) category: CategoryId;
+  @ApiProperty({ type: String }) category: CategoryId;
   @ApiProperty() district: string;
   @ApiProperty() sector: string;
   @ApiProperty() cell: string;

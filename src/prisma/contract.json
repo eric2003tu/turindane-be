@@ -92,6 +92,10 @@
       "model": "ReportPhoto",
       "namespace": "public"
     },
+    "ReportType": {
+      "model": "ReportType",
+      "namespace": "public"
+    },
     "ReportUpvote": {
       "model": "ReportUpvote",
       "namespace": "public"
@@ -209,75 +213,6 @@
               {
                 "name": "system",
                 "value": "system"
-              }
-            ]
-          },
-          "Category": {
-            "codecId": "pg/text@1",
-            "members": [
-              {
-                "name": "theft",
-                "value": "theft"
-              },
-              {
-                "name": "burglary",
-                "value": "burglary"
-              },
-              {
-                "name": "assault",
-                "value": "assault"
-              },
-              {
-                "name": "vandalism",
-                "value": "vandalism"
-              },
-              {
-                "name": "suspicious",
-                "value": "suspicious"
-              },
-              {
-                "name": "traffic",
-                "value": "traffic"
-              },
-              {
-                "name": "road",
-                "value": "road"
-              },
-              {
-                "name": "lighting",
-                "value": "lighting"
-              },
-              {
-                "name": "water",
-                "value": "water"
-              },
-              {
-                "name": "fire",
-                "value": "fire"
-              },
-              {
-                "name": "medical",
-                "value": "medical"
-              },
-              {
-                "name": "security",
-                "value": "security"
-              },
-              {
-                "name": "disaster",
-                "value": "disaster"
-              },
-              {
-                "name": "noise",
-                "value": "noise"
-              },
-              {
-                "name": "other",
-                "value": "other"
-              },
-              {
-                "name": "abuse",
-                "value": "abuse"
               }
             ]
           },
@@ -1359,6 +1294,13 @@
                     "precision": 3
                   }
                 }
+              },
+              "website": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
               }
             },
             "relations": {
@@ -1434,6 +1376,9 @@
                 },
                 "updatedAt": {
                   "column": "updatedAt"
+                },
+                "website": {
+                  "column": "website"
                 }
               },
               "namespaceId": "public",
@@ -1447,12 +1392,6 @@
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
-                },
-                "valueSet": {
-                  "entityKind": "enum",
-                  "entityName": "Category",
-                  "namespaceId": "public",
-                  "plane": "domain"
                 }
               },
               "institutionId": {
@@ -2561,12 +2500,6 @@
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
-                },
-                "valueSet": {
-                  "entityKind": "enum",
-                  "entityName": "Category",
-                  "namespaceId": "public",
-                  "plane": "domain"
                 }
               },
               "cell": {
@@ -3619,6 +3552,153 @@
               "table": "ReportPhoto"
             }
           },
+          "ReportType": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "description": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "descriptionFr": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "descriptionRw": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "group": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "icon": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "label": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "labelFr": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "labelRw": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "sensitive": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "urgent": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "description": {
+                  "column": "description"
+                },
+                "descriptionFr": {
+                  "column": "descriptionFr"
+                },
+                "descriptionRw": {
+                  "column": "descriptionRw"
+                },
+                "group": {
+                  "column": "group"
+                },
+                "icon": {
+                  "column": "icon"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "label": {
+                  "column": "label"
+                },
+                "labelFr": {
+                  "column": "labelFr"
+                },
+                "labelRw": {
+                  "column": "labelRw"
+                },
+                "sensitive": {
+                  "column": "sensitive"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                },
+                "urgent": {
+                  "column": "urgent"
+                }
+              },
+              "namespaceId": "public",
+              "table": "ReportType"
+            }
+          },
           "ReportUpvote": {
             "fields": {
               "createdAt": {
@@ -3870,12 +3950,6 @@
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
-                },
-                "valueSet": {
-                  "entityKind": "enum",
-                  "entityName": "Category",
-                  "namespaceId": "public",
-                  "plane": "domain"
                 }
               },
               "emailDigest": {
@@ -5205,6 +5279,11 @@
                   "typeParams": {
                     "precision": 3
                   }
+                },
+                "website": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 }
               },
               "foreignKeys": [
@@ -5246,24 +5325,11 @@
               ]
             },
             "InstitutionCategory": {
-              "checks": [
-                {
-                  "expression": "\"category\" IN ('theft', 'burglary', 'assault', 'vandalism', 'suspicious', 'traffic', 'road', 'lighting', 'water', 'fire', 'medical', 'security', 'disaster', 'noise', 'other', 'abuse')",
-                  "name": "InstitutionCategory_category_check_8a60dc31",
-                  "prefix": "InstitutionCategory_category_check"
-                }
-              ],
               "columns": {
                 "category": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "nullable": false,
-                  "valueSet": {
-                    "entityKind": "valueSet",
-                    "entityName": "Category",
-                    "namespaceId": "public",
-                    "plane": "storage"
-                  }
+                  "nullable": false
                 },
                 "institutionId": {
                   "codecId": "pg/text@1",
@@ -6309,11 +6375,6 @@
             "Report": {
               "checks": [
                 {
-                  "expression": "\"category\" IN ('theft', 'burglary', 'assault', 'vandalism', 'suspicious', 'traffic', 'road', 'lighting', 'water', 'fire', 'medical', 'security', 'disaster', 'noise', 'other', 'abuse')",
-                  "name": "Report_category_check_8a60dc31",
-                  "prefix": "Report_category_check"
-                },
-                {
                   "expression": "\"level\" IN ('village', 'cell', 'sector', 'district', 'province', 'country')",
                   "name": "Report_level_check_68b9e8ac",
                   "prefix": "Report_level_check"
@@ -6358,13 +6419,7 @@
                 "category": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "nullable": false,
-                  "valueSet": {
-                    "entityKind": "valueSet",
-                    "entityName": "Category",
-                    "namespaceId": "public",
-                    "plane": "storage"
-                  }
+                  "nullable": false
                 },
                 "cell": {
                   "codecId": "pg/text@1",
@@ -7347,6 +7402,96 @@
               },
               "uniques": []
             },
+            "ReportType": {
+              "checks": [
+                {
+                  "expression": "\"id\" ~ '^[a-z0-9]+(-[a-z0-9]+)*$'",
+                  "name": "report_type_id_format_f6eafc9e",
+                  "prefix": "report_type_id_format"
+                }
+              ],
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "description": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "descriptionFr": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "descriptionRw": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "group": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "icon": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "label": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "labelFr": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "labelRw": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "sensitive": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "nullable": false
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "urgent": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "ReportUpvote": {
               "columns": {
                 "createdAt": {
@@ -7564,11 +7709,6 @@
             "Settings": {
               "checks": [
                 {
-                  "expression": "array_remove(\"disabledCategories\", NULL) <@ '{\"theft\",\"burglary\",\"assault\",\"vandalism\",\"suspicious\",\"traffic\",\"road\",\"lighting\",\"water\",\"fire\",\"medical\",\"security\",\"disaster\",\"noise\",\"other\",\"abuse\"}'",
-                  "name": "Settings_disabledCategories_check_3d1975d0",
-                  "prefix": "Settings_disabledCategories_check"
-                },
-                {
                   "expression": "array_position(\"disabledCategories\", NULL) IS NULL",
                   "name": "Settings_disabledCategories_elem_not_null_e604912b",
                   "prefix": "Settings_disabledCategories_elem_not_null"
@@ -7606,13 +7746,7 @@
                   "many": {
                     "elementNullable": false
                   },
-                  "nullable": false,
-                  "valueSet": {
-                    "entityKind": "valueSet",
-                    "entityName": "Category",
-                    "namespaceId": "public",
-                    "plane": "storage"
-                  }
+                  "nullable": false
                 },
                 "emailDigest": {
                   "codecId": "pg/bool@1",
@@ -8108,27 +8242,6 @@
                 "system"
               ]
             },
-            "Category": {
-              "kind": "valueSet",
-              "values": [
-                "theft",
-                "burglary",
-                "assault",
-                "vandalism",
-                "suspicious",
-                "traffic",
-                "road",
-                "lighting",
-                "water",
-                "fire",
-                "medical",
-                "security",
-                "disaster",
-                "noise",
-                "other",
-                "abuse"
-              ]
-            },
             "EventKind": {
               "kind": "valueSet",
               "values": [
@@ -8224,10 +8337,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "dd023fb10b67c96ecc975c97dbd1d73ffb77e0454fdf5cd1e9bab42e67ef32d3"
+    "storageHash": "b408d0e3bcf531c5360e5ff6f06713fb2c33862af8fe3dce088933740b0c21d5"
   },
   "execution": {
-    "executionHash": "d372e9346b975e369dc51ee159042cf6c8992a5877d6c2e53d2a39f21ac9ccd2",
+    "executionHash": "329706a246e333ff3955c0e4f94265cc4c522a7eca80ff5edaa9114bfeb692c7",
     "mutations": {
       "defaults": [
         {
@@ -8689,6 +8802,41 @@
           "ref": {
             "entry": "ReportPhoto",
             "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "ReportType",
+            "field": "createdAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "ReportType",
+            "field": "updatedAt",
             "namespace": "public"
           }
         },

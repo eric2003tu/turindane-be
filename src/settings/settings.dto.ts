@@ -1,9 +1,11 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { ArrayUnique, IsArray, IsBoolean, IsIn, IsInt, Max, Min, ValidateIf } from 'class-validator';
-import { CATEGORIES } from '../domain/catalog.js';
+import { ArrayUnique, IsArray, IsBoolean, IsInt, Max, Min, ValidateIf } from 'class-validator';
+import { IsReportType } from '../common/report-type.validator.js';
+import { CATEGORY_IDS } from '../domain/catalog.js';
 import type { CategoryId } from '../domain/types.js';
 
-export const CATEGORY_IDS = CATEGORIES.map((c) => c.id);
+// Every type, the ones administrators added included: the list is filled in place (see setCustomTypes).
+export { CATEGORY_IDS };
 const optional = (_: unknown, value: unknown) => value !== undefined;
 
 export class SettingsDto {
@@ -12,7 +14,7 @@ export class SettingsDto {
   @ApiProperty({ description: 'Hand new reports to the institution in charge at once' }) autoRouteToInstitutions: boolean;
   @ApiProperty() smsAlerts: boolean;
   @ApiProperty() emailDigest: boolean;
-  @ApiProperty({ enum: CATEGORY_IDS, isArray: true, description: 'Categories residents cannot report under' }) disabledCategories: CategoryId[];
+  @ApiProperty({ type: String, isArray: true, description: 'Categories residents cannot report under' }) disabledCategories: CategoryId[];
   @ApiProperty({ description: 'Minutes a critical report may wait for its first response. Still waiting after that, it moves up to the next leader.' }) responseCritical: number;
   @ApiProperty({ description: 'Minutes a high-priority report may wait for its first response before it counts as overdue' }) responseHigh: number;
   @ApiProperty({ description: 'Minutes a medium-priority report may wait for its first response before it counts as overdue' }) responseMedium: number;
@@ -25,7 +27,7 @@ export class SettingsDto {
 export class ReportFormSettingsDto {
   @ApiProperty() allowAnonymous: boolean;
   @ApiProperty({ description: 'At least one photo, except for urgent categories' }) requirePhoto: boolean;
-  @ApiProperty({ enum: CATEGORY_IDS, isArray: true, description: 'Categories nobody can report under' }) disabledCategories: CategoryId[];
+  @ApiProperty({ type: String, isArray: true, description: 'Categories nobody can report under' }) disabledCategories: CategoryId[];
   @ApiProperty({ description: 'New reports go straight to the institution in charge of their type when it has staff on Turindane; otherwise to the local leader' })
   autoRouteToInstitutions: boolean;
 }
@@ -36,11 +38,11 @@ export class UpdateSettingsDto {
   @ApiPropertyOptional() @ValidateIf(optional) @IsBoolean() autoRouteToInstitutions?: boolean;
   @ApiPropertyOptional() @ValidateIf(optional) @IsBoolean() smsAlerts?: boolean;
   @ApiPropertyOptional() @ValidateIf(optional) @IsBoolean() emailDigest?: boolean;
-  @ApiPropertyOptional({ enum: CATEGORY_IDS, isArray: true })
+  @ApiPropertyOptional({ type: String, isArray: true })
   @ValidateIf(optional)
   @IsArray()
   @ArrayUnique()
-  @IsIn(CATEGORY_IDS, { each: true })
+  @IsReportType({ each: true })
   disabledCategories?: CategoryId[];
   @ApiPropertyOptional({ minimum: 5, maximum: 43200 }) @ValidateIf(optional) @IsInt() @Min(5) @Max(43200) responseCritical?: number;
   @ApiPropertyOptional({ minimum: 5, maximum: 43200 }) @ValidateIf(optional) @IsInt() @Min(5) @Max(43200) responseHigh?: number;

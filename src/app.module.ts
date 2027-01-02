@@ -21,6 +21,7 @@ import { HealthModule } from './health/health.module.js';
 import { InstitutionsModule } from './institutions/institutions.module.js';
 import { MediaModule } from './media/media.module.js';
 import { MessagesModule } from './messages/messages.module.js';
+import { ReportTypesModule } from './report-types/report-types.module.js';
 import { ReportsModule } from './reports/reports.module.js';
 import { ModerationModule } from './moderation/moderation.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
@@ -61,6 +62,7 @@ import { UsersModule } from './users/users.module.js';
     AuthModule,
     GeographyModule,
     InstitutionsModule,
+    ReportTypesModule,
     MediaModule,
     ReportsModule,
     AlertsModule,

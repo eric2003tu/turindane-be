@@ -8,7 +8,7 @@ import type { AuthUser } from '../auth/auth.types.js';
 import { CacheService } from '../cache/cache.service.js';
 import { located } from '../common/place.dto.js';
 import { asOptionalText, storeOptionalText } from '../common/text.js';
-import { CATEGORIES, DISTRICTS } from '../domain/catalog.js';
+import { CATEGORY_IDS, DISTRICTS } from '../domain/catalog.js';
 import { msg, type Text } from '../domain/text.js';
 import type { CategoryId } from '../domain/types.js';
 import { Database } from '../database/database.service.js';
@@ -35,7 +35,8 @@ import type {
 import { InstitutionPolicy } from './institution.policy.js';
 import { InstitutionsRepository, type Institution, type InstitutionRow } from './institutions.repository.js';
 
-const CATALOG_ORDER = CATEGORIES.map((c) => c.id);
+// Every type in catalog order, the ones administrators added included (filled in place).
+const CATALOG_ORDER = CATEGORY_IDS;
 const pageOf = (inst: { id: string }) => `/admin/institutions/${inst.id}`;
 
 /**
@@ -53,6 +54,7 @@ const INSTITUTION_FIELDS: AuditField<InstitutionRow>[] = [
   { field: 'Phone number', value: (i) => i.phone },
   { field: 'Email', value: (i) => i.email },
   { field: 'Address', value: (i) => i.address, kind: 'words' },
+  { field: 'Website', value: (i) => i.website },
   { field: 'Logo', value: (i) => i.logo, kind: 'image' },
   { field: 'Cover photo', value: (i) => i.cover, kind: 'image' },
 ];
@@ -67,6 +69,7 @@ export function toInstitutionDto(i: Institution): InstitutionDto {
     phone: i.phone,
     email: i.email,
     address: i.address,
+    website: i.website ?? undefined,
     coverage: [...i.coverage],
     cover: i.cover ?? undefined,
     logo: i.logo ?? undefined,
@@ -277,6 +280,7 @@ export class InstitutionsService {
         phone: input.phone.trim(),
         email: input.email.trim().toLowerCase(),
         address: input.address.trim(),
+        website: input.website?.trim() || null,
         coverage: DISTRICTS,
         cover: input.cover ?? null,
         logo: input.logo ?? null,
@@ -311,6 +315,8 @@ export class InstitutionsService {
         phone: input.phone.trim(),
         email: input.email.trim().toLowerCase(),
         address: input.address.trim(),
+        // Left out when editing: kept.
+        website: input.website === undefined ? current.website : input.website?.trim() || null,
         cover: input.cover ?? null,
         logo: input.logo ?? null,
       };
@@ -345,6 +351,7 @@ export class InstitutionsService {
       ...(patch.phone !== undefined ? { phone: patch.phone.trim() } : {}),
       ...(patch.email !== undefined ? { email: patch.email.trim().toLowerCase() } : {}),
       ...(patch.address !== undefined ? { address: patch.address.trim() } : {}),
+      ...(patch.website !== undefined ? { website: patch.website?.trim() || null } : {}),
     };
     if (Object.keys(details).length === 0) return toInstitutionDto(inst);
     await this.db.transaction(async (tx) => {
@@ -363,6 +370,29 @@ export class InstitutionsService {
     });
     await this.cache.invalidate('institutions');
     return this.get(id);
+  }
+
+  /**
+   * Puts one report type in an institution's charge, or back with local leaders (null), as editing the
+   * institution's types would: staff on both sides are told, and reports already handed over stay where they are.
+   */
+  async setInCharge(actor: AuthUser, category: CategoryId, institutionId: string | null): Promise<void> {
+    const owner = await this.institutions.inChargeOf(category);
+    if ((owner?.id ?? null) === institutionId) return;
+    await this.db.transaction(async (tx) => {
+      const orm = tx.orm.public;
+      const changes: Changes = { notifications: [] };
+      if (institutionId) {
+        const inst = await this.institutions.findById(institutionId, orm);
+        if (!inst) throw new NotFoundException('Institution not found');
+        await this.assignTypes(tx, actor, inst, inst.categories, [...inst.categories, category], true, changes);
+      } else if (owner) {
+        const inst = await this.institutions.findById(owner.id, orm);
+        if (inst) await this.assignTypes(tx, actor, inst, inst.categories, inst.categories.filter((c) => c !== category), true, changes);
+      }
+      await this.notifications.send(changes.notifications, actor.id, tx);
+    });
+    await this.cache.invalidate('institutions', 'reports');
   }
 
   private async require(id: string): Promise<Institution> {

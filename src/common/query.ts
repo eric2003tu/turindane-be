@@ -14,13 +14,16 @@ export function QueryBoolean() {
   );
 }
 
-/** `?status=received&status=in_progress` or `?status=received,in_progress`, each one of `values`. */
-export function QueryList(values: readonly string[]) {
+/**
+ * `?status=received&status=in_progress` or `?status=received,in_progress`, each one of `values`. The list may grow
+ * after startup (report types do): `max` then caps how many come at once.
+ */
+export function QueryList(values: readonly string[], max = values.length) {
   return applyDecorators(
     Transform(({ value }) => (value === undefined ? undefined : (Array.isArray(value) ? value : String(value).split(',')).map((v) => String(v).trim()).filter(Boolean))),
     ValidateIf(optional),
     IsArray(),
-    ArrayMaxSize(values.length),
+    ArrayMaxSize(max),
     IsIn(values, { each: true }),
   );
 }

@@ -1,9 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ArrayUnique, IsArray, IsEmail, IsIn, IsString, Length, Matches, MaxLength, ValidateIf, ValidateNested } from 'class-validator';
+import { ArrayUnique, IsArray, IsEmail, IsIn, IsString, IsUrl, Length, Matches, MaxLength, ValidateIf, ValidateNested } from 'class-validator';
 import { PlaceDto } from '../common/place.dto.js';
 import { optional } from '../common/query.js';
-import { CATEGORY_IDS } from '../settings/settings.dto.js';
+import { IsReportType } from '../common/report-type.validator.js';
 import type { CategoryId } from '../domain/types.js';
 import { PersonDto, UserDto } from '../users/users.dto.js';
 
@@ -11,15 +11,20 @@ import { PersonDto, UserDto } from '../users/users.dto.js';
 export const IMAGE_PATH = /^\/(photos\/[\w./-]+|api\/media\/[0-9a-f-]{36})$/;
 export const IMAGE_PATH_MESSAGE = 'must be a library photo (/photos/…) or an uploaded one (/api/media/<id>)';
 
+/** A website address: https:// or http://, with a real domain. */
+const WEBSITE = { protocols: ['https', 'http'], require_protocol: true };
+const hasWebsite = (_: unknown, v: unknown) => v !== undefined && v !== null && v !== '';
+
 export class InstitutionDto {
   @ApiProperty() id: string;
   @ApiProperty({ example: 'Rwanda National Police' }) name: string;
   @ApiProperty({ example: 'RNP' }) shortName: string;
   @ApiProperty() description: string;
-  @ApiProperty({ enum: CATEGORY_IDS, isArray: true, description: 'Report types it is in charge of, in catalog order' }) categories: CategoryId[];
+  @ApiProperty({ type: String, isArray: true, description: 'Report types it is in charge of, in catalog order' }) categories: CategoryId[];
   @ApiProperty({ description: 'Its public line; empty when it has none on Turindane' }) phone: string;
   @ApiProperty() email: string;
   @ApiProperty() address: string;
+  @ApiPropertyOptional({ example: 'https://www.police.gov.rw' }) website?: string;
   @ApiProperty({ type: String, isArray: true, description: 'Districts it serves' }) coverage: string[];
   @ApiPropertyOptional() cover?: string;
   @ApiPropertyOptional({ description: 'An uploaded logo; without one the frontend draws the institution’s mark' }) logo?: string;
@@ -56,13 +61,14 @@ export class InstitutionInputDto {
   @ApiProperty({ description: 'Empty: no public line' }) @ValidateIf((_, v) => v !== '') @IsString() @Length(3, 40) phone: string;
   @ApiProperty() @IsEmail() @MaxLength(200) email: string;
   @ApiProperty() @IsString() @Length(3, 200) address: string;
+  @ApiPropertyOptional({ nullable: true, example: 'https://www.police.gov.rw' }) @ValidateIf(hasWebsite) @IsUrl(WEBSITE) @MaxLength(200) website?: string | null;
   @ApiPropertyOptional({ example: '/photos/kigali-skyline.jpg' }) @ValidateIf(optional) @Matches(IMAGE_PATH, { message: `cover ${IMAGE_PATH_MESSAGE}` }) cover?: string;
   @ApiPropertyOptional({ example: '/api/media/0193f5c2-7a4e-7c1e-9f00-2b6f7a1c9e10' }) @ValidateIf(optional) @Matches(IMAGE_PATH, { message: `logo ${IMAGE_PATH_MESSAGE}` }) logo?: string;
 
-  @ApiProperty({ enum: CATEGORY_IDS, isArray: true, description: 'A type another institution is in charge of moves here' })
+  @ApiProperty({ type: String, isArray: true, description: 'A type another institution is in charge of moves here' })
   @IsArray()
   @ArrayUnique()
-  @IsIn(CATEGORY_IDS, { each: true })
+  @IsReportType({ each: true })
   categories: CategoryId[];
 
   @ApiPropertyOptional({ type: LeaderChoiceDto, nullable: true, description: 'null: no leader. Left out when editing: keep the current one' })
@@ -78,6 +84,7 @@ export class InstitutionDetailsDto {
   @ApiPropertyOptional({ description: 'Empty: no public line' }) @ValidateIf((_, v) => v !== undefined && v !== '') @IsString() @Length(3, 40) phone?: string;
   @ApiPropertyOptional() @ValidateIf(optional) @IsEmail() @MaxLength(200) email?: string;
   @ApiPropertyOptional() @ValidateIf(optional) @IsString() @Length(3, 200) address?: string;
+  @ApiPropertyOptional({ nullable: true, description: 'null or empty: none' }) @ValidateIf(hasWebsite) @IsUrl(WEBSITE) @MaxLength(200) website?: string | null;
 }
 
 export class SavedInstitutionDto {
