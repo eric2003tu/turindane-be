@@ -1,9 +1,11 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Query } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { CurrentUser, Public } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
+  ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNoContentResponse,
@@ -11,6 +13,7 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiTooManyRequestsResponse,
 } from '@nestjs/swagger';
 import type { AuthUser } from '../auth/auth.types.js';
 import { ApiPageResponse, type Page } from '../common/pagination.js';
@@ -144,6 +147,10 @@ export class ReportsController {
   })
   @ApiCreatedResponse({ type: ReportDetailDto })
   @ApiBadRequestResponse({ description: 'Breaks a platform setting, or a photo is not yours' })
+  @ApiConflictResponse({ description: 'The same person sent a report with the same title and type in the last ten minutes' })
+  @ApiTooManyRequestsResponse({ description: 'More than ten reports in an hour from one person' })
+  // Ten an hour is more than anyone sees on their street; a script sending reports is stopped.
+  @Throttle({ default: { limit: 10, ttl: 60 * 60_000 } })
   create(@CurrentUser() actor: AuthUser, @Body() input: CreateReportDto): Promise<ReportDetailDto> {
     return this.lifecycle.create(actor, input);
   }

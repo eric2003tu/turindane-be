@@ -16,6 +16,8 @@ import type { Env } from './config/env.js';
       inject: [ConfigService],
       useFactory: (config: ConfigService<Env, true>) => ({
         throttlers: [{ ttl: 60_000, limit: config.get('RATE_LIMIT_PER_MINUTE', { infer: true }) }],
+        // Shown to people as it is (the web app translates it), in place of "ThrottlerException: Too Many Requests".
+        errorMessage: 'Too many requests. Wait a few minutes, then try again.',
         getTracker: (req: Record<string, unknown>) => {
           const request = req as unknown as Request & { user?: AuthUser };
           return request.user ? `user:${request.user.id}` : `ip:${request.ip}`;

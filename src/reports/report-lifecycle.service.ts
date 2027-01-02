@@ -1,4 +1,5 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
+import { and } from '@prisma/orm-postgres/orm-client';
 import type { AuthUser } from '../auth/auth.types.js';
 import { CacheService } from '../cache/cache.service.js';
 import { located } from '../common/place.dto.js';
@@ -18,6 +19,9 @@ import { ReportsService } from './reports.service.js';
 
 /** A few minutes of slack for clocks that run fast. */
 const CLOCK_SLACK_MS = 5 * 60_000;
+
+/** The same report sent again within this time is a double send, not a new report. */
+const RESEND_WINDOW_MS = 10 * 60_000;
 
 /** Sending, correcting and withdrawing reports, and the main changes the people handling them make. */
 @Injectable()
@@ -47,6 +51,14 @@ export class ReportLifecycleService {
     if (rules.requirePhoto && input.photos.length === 0 && !URGENT_CATEGORIES.includes(input.category)) throw new BadRequestException('Add at least one photo');
     if (new Date(input.occurredAt).getTime() > Date.now() + CLOCK_SLACK_MS) throw new BadRequestException('occurredAt cannot be in the future');
     await this.media.assertUsable(actor, input.photos);
+    // A second press, or a retry after the answer was lost, would publish it twice. Nobody else's report is
+    // compared: a neighbor reporting the same thing is told of similar reports in the form, never stopped.
+    const resent = await this.db.orm.Report.select('id')
+      .where((r) =>
+        and(r.authorId.eq(actor.id), r.category.eq(input.category), r.title.eq(input.title), r.createdAt.gte(new Date(Date.now() - RESEND_WINDOW_MS))),
+      )
+      .first();
+    if (resent) throw new ConflictException('You sent this report a few minutes ago. You will find it under My reports.');
 
     const [{ level, leader }, chain, inCharge] = await Promise.all([
       this.offices.firstOffice(input.place),
