@@ -1,5 +1,6 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { AuthorizationService } from '@nestjs/authorization';
+import { and } from '@prisma/orm-postgres/orm-client';
 import { changed, onlyChanged, yesNo } from '../audit/audit-changes.js';
 import type { AuthUser } from '../auth/auth.types.js';
 import { CacheService } from '../cache/cache.service.js';
@@ -17,6 +18,9 @@ import { ReportsService } from './reports.service.js';
 /** Most photos one report keeps, from the reporter and the people handling it together. */
 const MAX_PHOTOS_PER_REPORT = 30;
 
+/** The same comment again within this time is a double send, not something new to say. */
+const REPEAT_WINDOW_MS = 10 * 60_000;
+
 /** What neighbours and administrators do around a report: talk, confirm, follow, flag, add photos, rate. */
 @Injectable()
 export class ReportCommunityService {
@@ -33,6 +37,11 @@ export class ReportCommunityService {
   /** A comment; from anyone but a resident it is an official update. */
   async addComment(actor: AuthUser, id: string, { body }: NewCommentDto): Promise<ReportDetailDto> {
     await this.workflow.run(actor, id, 'comment', async (w) => {
+      // Posting it twice would also notify the reporter and every follower twice.
+      const repeated = await w.orm.ReportComment.select('id')
+        .where((c) => and(c.reportId.eq(id), c.authorId.eq(actor.id), c.body.eq(body), c.createdAt.gte(new Date(w.at.getTime() - REPEAT_WINDOW_MS))))
+        .first();
+      if (repeated) throw new ConflictException('You already posted this comment.');
       const official = actor.role !== 'resident';
       await w.orm.ReportComment.create({ reportId: id, authorId: actor.id, body, official, createdAt: w.at });
       if (official) w.event('note', msg('Official update from {name}', { name: actor.name }));

@@ -185,6 +185,8 @@ export class ReportsController {
   @HttpCode(200)
   @ApiOperation({ summary: 'Count a view', description: 'Also marks the report as seen, if you follow it.' })
   @ApiOkResponse({ type: ViewResultDto })
+  // Opening reports one after another stays well under this; a script counting views over and over does not.
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
   view(@CurrentUser() actor: AuthUser, @Param('id') id: string): Promise<ViewResultDto> {
     return this.reports.view(actor, id);
   }

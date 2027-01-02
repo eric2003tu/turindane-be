@@ -1,7 +1,17 @@
 import { Body, Controller, Delete, HttpCode, Param, Post, Put } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
-import { ApiBearerAuth, ApiCreatedResponse, ApiForbiddenResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import {
+  ApiBearerAuth,
+  ApiConflictResponse,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiTooManyRequestsResponse,
+} from '@nestjs/swagger';
 import type { AuthUser } from '../auth/auth.types.js';
 import { RolePolicy } from '../auth/role.policy.js';
 import { ReportCommunityService } from './report-community.service.js';
@@ -101,6 +111,10 @@ export class ReportActionsController {
   @Post('comments')
   @ApiOperation({ summary: 'Comment', description: 'From a leader, institution staff or an administrator it is an official update.' })
   @ApiCreatedResponse({ type: ReportDetailDto })
+  @ApiConflictResponse({ description: 'The same person posted the same words on this report in the last ten minutes' })
+  @ApiTooManyRequestsResponse({ description: 'More than thirty comments in an hour from one person' })
+  // Each comment notifies the reporter and every follower: a flood of them is a flood of notifications.
+  @Throttle({ default: { limit: 30, ttl: 60 * 60_000 } })
   comment(@CurrentUser() actor: AuthUser, @Param('id') id: string, @Body() body: NewCommentDto) {
     return this.community.addComment(actor, id, body);
   }
@@ -145,6 +159,8 @@ export class ReportActionsController {
   @HttpCode(200)
   @ApiOperation({ summary: 'Tell the administrators something is wrong with this post', description: 'Anyone but the reporter.' })
   @ApiOkResponse({ type: ReportDetailDto })
+  @ApiTooManyRequestsResponse({ description: 'More than ten flags in an hour from one person' })
+  @Throttle({ default: { limit: 10, ttl: 60 * 60_000 } })
   flag(@CurrentUser() actor: AuthUser, @Param('id') id: string, @Body() body: FlagReportDto) {
     return this.community.flag(actor, id, body);
   }
