@@ -330,7 +330,7 @@ export class MapPinDto {
   @ApiProperty({ enum: STATUS_IDS }) status: ReportStatus;
   @ApiProperty() district: string;
   @ApiProperty() sector: string;
-  @ApiProperty() cell: string;
+  @ApiPropertyOptional({ description: 'Left out for sensitive reports, whose pin is only somewhere in the sector' }) cell?: string;
   @ApiProperty() x: number;
   @ApiProperty() y: number;
   @ApiProperty() createdAt: string;

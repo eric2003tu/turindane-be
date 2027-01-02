@@ -102,7 +102,7 @@ export class ReportsController {
 
   @Get('showcase')
   @Public()
-  @ApiOperation({ summary: 'Three recent public reports for the landing page, those with a photo first', description: 'Public. Cached for two minutes.' })
+  @ApiOperation({ summary: 'Three recent public reports for the landing page, those with a photo first', description: 'Public. Never a sensitive report (theft, assault, a medical emergency…). Cached for two minutes.' })
   @ApiOkResponse({ type: ReportSummaryDto, isArray: true })
   showcase(): Promise<ReportSummaryDto[]> {
     return this.reports.showcase();
@@ -122,7 +122,7 @@ export class ReportsController {
 
   @Get('activity')
   @Public()
-  @ApiOperation({ summary: 'The latest steps leaders and institutions took on reports, one per report, at most five', description: 'Public, for the landing page. Cached for a minute.' })
+  @ApiOperation({ summary: 'The latest steps leaders and institutions took on reports, one per report, at most five', description: 'Public, for the landing page. Never a sensitive report. Cached for a minute.' })
   @ApiOkResponse({ type: ReportActivityDto, isArray: true })
   activity(): Promise<ReportActivityDto[]> {
     return this.reports.activity();
@@ -130,7 +130,7 @@ export class ReportsController {
 
   @Get('map')
   @Public()
-  @ApiOperation({ summary: 'Pins for the map of Rwanda: every public report matching the filters', description: 'Public. Cached.' })
+  @ApiOperation({ summary: 'Pins for the map of Rwanda: every public report matching the filters', description: 'Public. A sensitive report has no cell, and its pin is a spot in its sector, not where it happened. Cached.' })
   @ApiOkResponse({ type: MapPinDto, isArray: true })
   map(@Query() query: MapQueryDto): Promise<MapPinDto[]> {
     return this.reports.map(query);

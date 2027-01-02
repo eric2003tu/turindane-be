@@ -8,6 +8,7 @@ import { pageWindow, toPage, type Page } from '../common/pagination.js';
 import { asText } from '../common/text.js';
 import { levelRank, PRIORITY_RANK, provinceOf, SENSITIVE_CATEGORIES } from '../domain/catalog.js';
 import { officeCode } from '../domain/hierarchy.js';
+import { pinFor } from '../domain/pins.js';
 import { msg, type Text } from '../domain/text.js';
 import type { AdminLevel, Place, Priority } from '../domain/types.js';
 import { Database } from '../database/database.service.js';
@@ -110,20 +111,26 @@ export class ReportsService {
         .orderBy([(r) => r.createdAt.desc(), (r) => r.id.desc()])
         .limit(MAP_LIMIT)
         .all();
-      return rows.map((r) => ({
-        id: r.id,
-        code: codeOf(r),
-        title: r.title,
-        category: r.category,
-        priority: r.priority,
-        status: r.status,
-        district: r.district,
-        sector: r.sector,
-        cell: r.cell,
-        x: r.pinX,
-        y: r.pinY,
-        createdAt: r.createdAt.toISOString(),
-      }));
+      return rows.map((r) => {
+        // A sensitive report (a theft, an assault, a medical emergency…) names only its sector, as on its public
+        // page: its pin is a spot in the sector that depends on the report alone, never the one the reporter chose.
+        const sensitive = SENSITIVE_CATEGORIES.includes(r.category);
+        const pin = sensitive ? pinFor({ district: r.district, sector: r.sector, cell: '', village: '' }, r.id) : { x: r.pinX, y: r.pinY };
+        return {
+          id: r.id,
+          code: codeOf(r),
+          title: r.title,
+          category: r.category,
+          priority: r.priority,
+          status: r.status,
+          district: r.district,
+          sector: r.sector,
+          cell: sensitive ? undefined : r.cell,
+          x: pin.x,
+          y: pin.y,
+          createdAt: r.createdAt.toISOString(),
+        };
+      });
     });
   }
 
@@ -395,7 +402,8 @@ export class ReportsService {
   /** For the landing page: three recent public reports not closed, those with a photo first. */
   showcase(): Promise<ReportSummaryDto[]> {
     return this.cache.remember('reports', ['showcase'], async () => {
-      const rows = await this.db.orm.Report.where((r) => and(r.hidden.eq(false), r.status.neq('closed')))
+      // Never a sensitive report: the summary would show its address, cell and photo to anyone.
+      const rows = await this.db.orm.Report.where((r) => and(r.hidden.eq(false), r.status.neq('closed'), r.category.notIn(SENSITIVE_CATEGORIES)))
         .orderBy([(r) => r.createdAt.desc(), (r) => r.id.desc()])
         .limit(30)
         .all();
@@ -421,6 +429,8 @@ export class ReportsService {
         const report = byId.get(event.reportId);
         // The reporter's own steps (a photo, a feedback) are not the platform at work.
         if (!report || report.hidden || report.status === 'closed' || event.byId === report.authorId || seen.has(report.id)) continue;
+        // A sensitive report's steps stay off public pages, as on its own page.
+        if (SENSITIVE_CATEGORIES.includes(report.category)) continue;
         seen.add(report.id);
         picked.push({ event, report });
         if (picked.length === 5) break;
